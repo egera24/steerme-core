@@ -126,3 +126,5 @@ Any runner code change other than removing the label runner (Q6).
   green locally. Differences from the steps: the fake-agent helper was dropped rather than moved (nothing uses it
   without the loop; it is in git history), `runlog.py` went with the runner, and RULES #7 now says "database"
   instead of `runs.jsonl`. Next: step 7 (owner's OK to commit and open the PR).
+- 2026-12-08: PR #1 open, `checks` green. Codex review: approve, two advisory notes (a local folder path in
+  `AGENTS.md`; the whiteboard link, which opens only for the owner). Next: protect `main` (owner's OK), owner merges.
