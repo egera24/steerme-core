@@ -5,6 +5,8 @@ decided on 2026-12-08. Each phase is built in its own session or sessions. Every
 of its blocks and only then moves on to **building**.
 
 - [DECISIONS.md](DECISIONS.md): everything decided so far. Read it before any phase.
+- [../pipeline.md](../pipeline.md): what each pipeline block is for, in the owner's words, with use cases and the
+  stage names. Read the block's section before discussing it.
 - One file per phase (table below). Each has the blocks it covers, what's already decided, the open questions to
   discuss first (each with a recommendation), draft build steps, the done criteria and a log.
 - Whiteboard (visual overview): https://claude.ai/artifact/ArmmTMxhPKdC14mPn73U8D
@@ -14,7 +16,7 @@ of its blocks and only then moves on to **building**.
 | Phase | File | Pipeline blocks | Status |
 |---|---|---|---|
 | 0 | [Foundation](phase-0-foundation.md) | repo, rules, way of working | done |
-| 1 | [Local store (SQLite)](phase-1-store.md) | state + metrics (cross-cutting) | not started |
+| 1 | [Local store (SQLite)](phase-1-store.md) | state + metrics (cross-cutting) | done |
 | 2 | [Personas + adapters](phase-2-personas.md) | personas, roles, tokens (cross-cutting) | not started |
 | 3 | [Intake → spec](phase-3-intake-to-spec.md) | Intake form · Triage · Enrich · Spec · approve spec | not started |
 | 4 | [Plan → build → integrate](phase-4-plan-to-integrate.md) | Plan · approve plan · Split · Code · Review · Integrate | not started |

@@ -54,6 +54,21 @@ Intake form → Triage → Enrich (one unified prompt) → [Brainstorm workshop]
 Plan ([council]) → you approve the plan → Split into task groups → Code per task group → Review per branch →
 Integrate → PR + CI → you merge → Learn. Brackets mark optional layers; triage decides which of them run.
 
+- **Stage names** (2026-12-08, phase 1): Initial Prompt, Triage, Prompt Factory, Agent Workshop, ~~Counsel~~ Devil's Advocate (renamed
+  2026-12-08: too close to "plan council"), Charter,
+  Planitarium, Decomposer, Forge, Guardian, Assembler, Gatekeeper, Sage. Which block each one is:
+  [pipeline.md](../pipeline.md#stage-names).
+- **Change statuses** (2026-12-08, phase 1): `queued`, `running`, `human checkpoint` (a planned stop for the owner),
+  `parked` (something went wrong), `closed`. The stage is a separate field from the status.
+- **Outcome** of a closed change: `merged`, `rejected` or `cancelled` (2026-12-08, phase 1).
+- Several runners may work at once, on different changes only: WAL mode plus one lock per change (2026-12-08,
+  phase 1).
+- The old `runs.jsonl` isn't imported (2026-12-08, phase 1).
+- A session is one AI conversation (`session_id`); each start of SteerMe is a `run_id` (2026-12-08, phase 1).
+- **One code module per stage**, on a shared engine, named after the stage: the stage id with underscores
+  (`prompt_factory.py`, `devils_advocate.py`, `sage.py`). Shared code keeps plain names (`store.py`). File names in
+  the phase files' draft build steps give way to this (2026-12-08, phase 1).
+
 ## Open points (2026-12-08)
 
 1. **Diff review:** AI reviews every change. The owner reads a diff only when it's flagged:
@@ -121,3 +136,15 @@ Integrate → PR + CI → you merge → Learn. Brackets mark optional layers; tr
 
   The council planner, workshop crew and synthesizer are added when their layers are built, and the metrics show
   whether they earn their place.
+
+## Local store (phase 1)
+
+- The store is proved without a pipeline: a small `steer` command makes one real agent call on the lab project and
+  records it, and a few simple commands record changes and interventions (2026-12-08, phase 1).
+- One database for all projects, at `~/.steer/steer.db` (2026-12-08, phase 1).
+- Tables: projects, changes, groups, tasks, calls, interventions, events. Plain `sqlite3`, schema version in
+  `PRAGMA user_version` with small numbered migrations (2026-12-08, phase 1).
+- A `calls` row holds the columns listed in phase 1, question 3. Prompt and answer text are never stored, only the
+  prompt's hash (2026-12-08, phase 1).
+- Change ids are a unique project key plus a per-project number (`LAB-12`), never reused and enforced by the database
+  (2026-12-08, phase 1).

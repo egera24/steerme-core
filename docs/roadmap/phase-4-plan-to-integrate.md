@@ -117,6 +117,10 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
     worktrees and keeps `steer/<id>` (for reference) until the owner says `steer drop`.
     *Rec:* as listed.
     Answer: _open_
+16. **Secrets in notes** (from the phase 1 review, 2026-12-08): the store saves a state change's note as typed. Once
+    the pipeline writes park reasons itself, how do we keep secrets out of the database (RULES #7)?
+    *Rec:* the runner writes only its own short reasons and never copies agent or command output into a note.
+    Answer: _open_
 
 ## Build steps (draft)
 

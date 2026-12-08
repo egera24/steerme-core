@@ -9,6 +9,10 @@ All notable changes to the SteerMe kit are recorded here. The format follows
 ### Added
 - The phase-by-phase roadmap (`docs/roadmap/`), `AGENTS.md` and `CLAUDE.md`.
 - CI for this repo (pytest + ruff), required on `main`.
+- The local store (`~/.steer/steer.db`): changes with stage, status and outcome, one row per agent call, human
+  interventions with their wait time, and one lock per change.
+- `steer project add`, `change add`, `change set`, `call`, `changes` and `stats`.
+- `docs/pipeline.md`: what each pipeline stage is for, and the stage names.
 
 ### Changed
 - RULES #1 no longer names the approval label; #8 replaces the 800-line budget with "prove every phase".

@@ -94,6 +94,17 @@ prompt includes it from now on.
     chosen setup really blocks it.
     *Rec:* decide after checking GitHub's current options in this phase.
     Answer: _open_
+11. **Start-up tokens per call** (found in phase 1, 2026-12-08): a two-sentence question on the tiny lab repo wrote
+    44,944 and read 44,241 cache tokens. Probably the CLI's own setup (user instructions, plugins, tools), not
+    measured yet. Should agent calls start with a stripped-down setup?
+    *Rec:* measure with and without it, then strip what a persona doesn't need.
+    Answer: _open_
+12. **The changed-folder check of `steer call`** (from the third phase 1 review, 2026-12-08): it reads git's shared
+    folder, so work in another worktree of the project during a call raises a false alarm. The owner left it for
+    this phase.
+    *Rec:* stop agents writing with the harness permission flags (question 5), run each read-only call where nothing
+    else is working, and narrow the check to that worktree.
+    Answer: _open_
 
 ## Build steps (draft)
 
