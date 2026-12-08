@@ -127,3 +127,5 @@ Token capture for Codex, time to first token and tokens per second (phase 2), th
   git's own settings. Now it compares SHA-256 fingerprints of every file, git's folder included (not its index).
   85 tests and ruff green; real lab call `LAB-3` passed; the snapshot of this repo (486 entries) takes about 1 s.
   Writes outside the project stay unseen until phase 2 enforces permissions.
+- 2026-12-08: third Codex review: a false alarm when another worktree is busy during a call. The owner left it
+  for phase 2 (question 12 there). Next: the owner merges PR #2, then status `done`.

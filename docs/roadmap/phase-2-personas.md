@@ -99,6 +99,12 @@ prompt includes it from now on.
     measured yet. Should agent calls start with a stripped-down setup?
     *Rec:* measure with and without it, then strip what a persona doesn't need.
     Answer: _open_
+12. **The changed-folder check of `steer call`** (from the third phase 1 review, 2026-12-08): it reads git's shared
+    folder, so work in another worktree of the project during a call raises a false alarm. The owner left it for
+    this phase.
+    *Rec:* stop agents writing with the harness permission flags (question 5), run each read-only call where nothing
+    else is working, and narrow the check to that worktree.
+    Answer: _open_
 
 ## Build steps (draft)
 
