@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to the SteerMe kit are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the kit follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0-dev] — 2026-12-08
+
+### Added
+- Initial `steerme-core` repository: README, CONTEXT, architecture baseline, ADR template.
+- ADR-0001 (D-079): disposition of the existing SteerMe assets (keep as spec / port / reuse / freeze / retire).
+- Python 3.12+ `steer` CLI bootstrap with `version` / `--version` and a smoke test.
+
+### Notes
+- S0-02 (schemas, templates, prompts), S0-03 (CLI), S0-04 (`steer-gate` and solo-owner ruleset) are next.
+- No task/evidence/review commands are stubbed; a missing command fails loudly rather than pretending to work.
