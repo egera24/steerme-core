@@ -1,7 +1,7 @@
 [project]
 name = "steerme"
 version = "0.2.0"
-description = "SteerMe: a thin runner that takes GitHub issues to reviewed pull requests with headless coding agents"
+description = "SteerMe: a local runner that takes a change to a reviewed pull request with headless coding agents"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }

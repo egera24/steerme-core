@@ -1,5 +1,5 @@
-# Which harness plays which role. Versioned in git: every run logs the commit (runs.jsonl "prompts").
-# Rule: the reviewer's vendor must differ from the coder's (the runner refuses otherwise).
+# Which harness plays which role. Versioned in git.
+# Rule: the reviewer's vendor must differ from the coder's (loading refuses otherwise).
 # Placeholders: {prompt_file} is replaced with a temp file holding the prompt (use input: file).
 roles:
   planner:

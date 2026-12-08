@@ -1,0 +1,145 @@
+# Phase 4: Plan → task groups → code → review → integrate
+
+**Status:** not started · **Depends on:** 3 · **Blocks:** Plan · approve plan · Split · Code per task group ·
+Review per branch · Integrate
+
+## Goal
+
+From an approved spec:
+1. Produce a plan of tasks in task groups.
+2. Get the owner's approval.
+3. Build each group on its own branch, with a code ⇄ checks loop and a cross-vendor review.
+4. Merge the groups into the integration branch.
+5. Run the full and end-to-end checks there, and confirm every acceptance criterion has its test.
+
+Groups run **one after another** in this phase; parallel comes in phase 8.
+
+## Already decided
+
+- One branch per task group (one session = one branch), cut from the integration branch `steer/<id>`.
+- Unit + smoke run in every coding round; end-to-end runs once on the integration branch.
+- The reviewer is a different vendor and sees the spec ACs + the group diff, with a fresh context. A blocking
+  finding needs evidence.
+- Caps park the task. Plan files live in `.steer/<id>/`.
+- The plan council is phase 7; here there's a single planner.
+
+## Discuss first
+
+### Block: Plan
+
+1. **Plan format (`plan.md` + `plan.json`):**
+   - the approach in a few lines;
+   - tasks (id, title, files likely touched, ACs covered, test to add, depends on);
+   - groups (name, tasks, why together);
+   - risks.
+
+   *Rec:* Markdown for the owner, JSON for the runner, written in one call. Every AC must be covered by at least
+   one task, and the runner checks that.
+   Answer: _open_
+2. **Hexagonal / ports & adapters:** how strongly?
+   *Rec:* a planner and coder rule: "keep core logic free of I/O; put files, network, CLI and DB behind small
+   adapters; test the core with unit tests." It's guidance, not a gate. The reviewer flags new I/O inside core
+   logic as advisory.
+   Answer: _open_
+
+### Block: Split into task groups
+
+3. **Who splits:** the planner outputs groups directly, or a separate splitter call?
+   *Rec:* the planner does it. One fewer call, and it knows why the tasks belong together.
+   Answer: _open_
+4. **Grouping rules:**
+   - tasks that touch the same files go in the same group;
+   - a group has at most ~5 tasks and ~400 expected changed lines;
+   - dependencies between groups are listed explicitly.
+
+   *Rec:* as listed. The runner rejects a plan where two groups claim the same file (this matters for phase 8).
+   Answer: _open_
+5. **Context packet per task (minimal context):**
+   - the spec excerpt (only its ACs);
+   - the task text;
+   - its files list;
+   - `_rules.md`;
+   - the project AGENTS.md;
+   - the previous task's handoff note.
+
+   *Rec:* as listed, written to `.steer/<id>/tasks/<task>.md`. No full brief or brainstorm history.
+   Answer: _open_
+
+### Block: Code per task group
+
+6. **Same session or a fresh call per task:** resume one CLI session across a group's tasks, or a fresh call per
+   task with a handoff note?
+   *Rec:* a fresh call per task + a handoff note. It's predictable, comparable in metrics, and works on every
+   provider. Revisit if the metrics show heavy re-reading.
+   Answer: _open_
+7. **Loop per task:**
+   - code → unit + smoke checks + test-guard → feedback;
+   - ≤3 rounds (cap) → park;
+   - each task ends with a commit on the group branch (the runner commits unless the persona has the `git` role).
+
+   *Rec:* as listed.
+   Answer: _open_
+8. **Handoff note:** what the coder writes at the end of each task: what changed, what's left, gotchas. Put it in
+   `.steer/<id>/handoffs/<task>.md`.
+   *Rec:* yes, ≤15 lines. It's the next task's context.
+   Answer: _open_
+
+### Block: Review per branch
+
+9. **When:** after all of a group's tasks, or after each task?
+   *Rec:* once per group, on the group diff. One fix round for blocking findings, then park (as today).
+   Answer: _open_
+10. **Reviewer input:** spec ACs + group plan + diff + `_rules.md` checklist. It doesn't see the coder's
+    narrative or handoffs.
+    *Rec:* as listed (RULES.md #2).
+    Answer: _open_
+11. **Risk flags:** compute the "owner should read this" flags (sensitive paths, size, reviewer unsure / max
+    rounds) here, store them, and show them in phase 5?
+    *Rec:* yes. They're computed per group and rolled up per change.
+    Answer: _open_
+
+### Block: Integrate
+
+12. **Merge method:** merge (or squash) each group branch into `steer/<id>` in dependency order.
+    *Rec:* a merge commit per group, which keeps the history readable. `main` gets a squash at the PR.
+    Answer: _open_
+13. **Conflicts:** the builder gets one try to resolve them, then the change parks.
+    *Rec:* as listed. Conflicts should be rare because groups own disjoint files.
+    Answer: _open_
+14. **Integration checks:**
+    - all checks + end-to-end;
+    - an "AC coverage" check: every AC's named test exists (by name or marker) and passes.
+
+    Failures go back to the builder (≤2 rounds) → park.
+    *Rec:* as listed. AC tests are named or marked with the AC id (e.g. `test_ac3_...` or `@pytest.mark.ac3`).
+    Answer: _open_
+15. **Roll back:** if the change is cancelled or parked for good, the runner deletes its group branches and
+    worktrees and keeps `steer/<id>` (for reference) until the owner says `steer drop`.
+    *Rec:* as listed.
+    Answer: _open_
+
+## Build steps (draft)
+
+1. Prompts: `planner.md` (rewritten for groups + AC mapping), `coder.md` (task packet + handoff),
+   `reviewer.md` (ACs + checklist).
+2. Tests: plan validation (AC coverage, file ownership); per-group loop with fake agents; review fix round; merge
+   into integration; AC-coverage check; a conflict leading to park.
+3. `src/steerme/plan.py` and `src/steerme/build.py`, using `gates.py` (`verify`, `parse_review`, `Budget`). The
+   round and review-round limits (`Caps.rounds`, `Caps.review_rounds`) were enforced by the loop removed in phase 0,
+   so `build.py` must enforce them again, with tests (RULES #5).
+4. `.steer.yaml`: `checks` gets levels (`unit`, `smoke`, `e2e`).
+5. Lab run: a feature that needs 2 groups goes from an approved spec to a green integration branch.
+
+## Done when
+
+- A lab change with ≥2 task groups reaches `integrating` → green, with every AC's test present and passing.
+- Metrics show calls per task, rounds and the first-pass result per task.
+- Parks happen with clear reasons in the store.
+
+## Out of scope
+
+The PR (phase 5), parallel groups (phase 8), and the plan council (phase 7).
+
+## Log
+
+- 2026-12-08: drafted.
