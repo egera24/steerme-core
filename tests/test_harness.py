@@ -27,6 +27,32 @@ def test_run_reads_claude_json(tmp_path):
     assert result.text == "done" and result.cost_usd == 0.5
 
 
+def test_run_reads_usage_from_claude_json(tmp_path):
+    reply = {"result": "done", "num_turns": 3, "session_id": "s-1",
+             "usage": {"input_tokens": 10, "output_tokens": 20, "cache_read_input_tokens": 30,
+                       "cache_creation_input_tokens": 40},
+             "modelUsage": {"claude-small": {"outputTokens": 1}, "claude-main": {"outputTokens": 19}}}
+    code = f"import json; print(json.dumps({reply!r}))"
+    r = harness.run(fake(code, parse="claude-json"), "p", tmp_path)
+    assert (r.tokens_in, r.tokens_out, r.tokens_cache_read, r.tokens_cache_write) == (10, 20, 30, 40)
+    assert (r.turns, r.session_id, r.model) == (3, "s-1", "claude-main")
+
+
+def test_run_trusts_the_error_flag_in_claude_json(tmp_path):
+    code = """import json; print(json.dumps({"result": "limit reached", "is_error": True}))"""
+    assert not harness.run(fake(code, parse="claude-json"), "p", tmp_path).ok
+
+
+def test_run_leaves_usage_empty_for_plain_text(tmp_path):
+    r = harness.run(fake("print('hi')"), "p", tmp_path)
+    assert r.tokens_in is None and r.session_id is None and r.model is None
+
+
+def test_run_flags_a_timeout(tmp_path):
+    r = harness.run(fake("import time; time.sleep(5)", timeout_min=0.005), "p", tmp_path)
+    assert r.timed_out and not r.ok
+
+
 def test_run_reports_a_failed_call(tmp_path):
     result = harness.run(fake("raise SystemExit(3)"), "p", tmp_path)
     assert not result.ok and "[exit 3]" in result.text

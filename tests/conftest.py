@@ -13,6 +13,14 @@ def sh(cwd: Path, *args: str) -> None:
     assert out.returncode == 0, out.stderr
 
 
+@pytest.fixture(autouse=True)
+def steer_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """No test may touch the real `~/.steer`."""
+    home = tmp_path / "steer-home"
+    monkeypatch.setenv("STEER_HOME", str(home))
+    return home
+
+
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
     """A clone with one commit on `main`, pushed to a bare `origin`."""

@@ -108,6 +108,21 @@ the spec from the terminal. All artifacts live in `.steer/<change-id>/` on the c
     *Rec:* at intake. Branch `steer/<id>` with a worktree under `~/.steer/wt/<id>`, and the runner commits each
     artifact.
     Answer: _open_
+14. **Reused ids after a lost database** (added in phase 1, 2026-12-08): the counter would restart at 1.
+    *Rec:* before taking a number, skip any whose `.steer/<id>/` folder or `steer/<id>` branch already exists.
+    Answer: _open_
+15. **A brand-new project from scratch** (added 2026-12-08 from [pipeline.md](../pipeline.md); the owner asked for it):
+    how does a change start when there's no repo yet?
+    *Rec:* a `steer init <name>` step creates the repo with a starter `.steer.yaml`, the CI template and a protected
+    `main`. The first intake (type feature) then runs as normal.
+    Answer: _open_
+16. **One module per stage?** (asked by the owner in phase 1, 2026-12-08) The draft build steps group several stages
+    into one file (`shape.py`, `plan.py`, `build.py`).
+    *Rec:* one module per stage with the same shape (reads files, does its job, writes files, reports a result), and
+    one shared engine for order, status, parking and call records. Decide before building the first stage; it also
+    changes the build steps of phases 4, 5 and 8.
+    Answer (2026-12-08, in phase 1): yes, one module per stage on a shared engine, each named after its stage
+    (`sage.py`, not `learn.py`).
 
 ## Build steps (draft)
 
