@@ -123,3 +123,7 @@ Token capture for Codex, time to first token and tokens per second (phase 2), th
 - 2026-12-08: PR #2 reviewed by Codex. Fixed: `steer call` missed files that git ignores or doesn't track; it now
   compares every file in the project folder. 78 tests and ruff green; a second real lab call (`LAB-2`) passed. Notes
   stored as typed: the owner left this for phase 4 (question 16 there).
+- 2026-12-08: second Codex review: the check could miss a same-size edit with its old time stamp, and changes to
+  git's own settings. Now it compares SHA-256 fingerprints of every file, git's folder included (not its index).
+  85 tests and ruff green; real lab call `LAB-3` passed; the snapshot of this repo (486 entries) takes about 1 s.
+  Writes outside the project stay unseen until phase 2 enforces permissions.

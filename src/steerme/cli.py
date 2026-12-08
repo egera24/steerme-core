@@ -46,17 +46,32 @@ def _change_set(db: sqlite3.Connection, args: argparse.Namespace) -> None:
     print(" · ".join(v for v in (change_id, now["stage"], now["status"], now["outcome"]) if v))
 
 
-def _snapshot(folder: Path) -> tuple[str, str, dict[str, tuple[int, int] | None]]:
-    """What a read-only agent must leave alone: git's state, and every file on disk, ignored ones included."""
-    files: dict[str, tuple[int, int] | None] = {}
-    for root, dirs, names in os.walk(folder):
-        dirs[:] = [d for d in dirs if d != ".git"]  # git rewrites its own files; the two lines below cover it
-        files.update((os.path.join(root, d), None) for d in dirs)
-        for name in names:
-            path = os.path.join(root, name)
-            info = os.lstat(path)
-            files[path] = (info.st_size, info.st_mtime_ns)
-    return (git(folder, "status", "--porcelain"), git(folder, "rev-parse", "HEAD", check=False), files)
+def _fingerprint(path: Path) -> str:
+    if path.is_symlink():
+        return f"link to {os.readlink(path)}"
+    if path.is_dir():
+        return "folder"
+    try:
+        with path.open("rb") as handle:
+            return hashlib.file_digest(handle, "sha256").hexdigest()
+    except OSError:  # held open by another program
+        info = path.lstat()
+        return f"unreadable, {info.st_size} bytes, {info.st_mtime_ns}"
+
+
+def _snapshot(folder: Path) -> tuple[str, str, dict[Path, str]]:
+    """What a read-only agent must leave alone: the content of every file, ignored ones and git's own included."""
+    state = (git(folder, "status", "--porcelain"), git(folder, "rev-parse", "HEAD", check=False))
+    # git keeps its settings outside the folder when the folder is a worktree
+    git_dir, index = ((folder / git(folder, "rev-parse", *what).strip()).resolve()
+                      for what in (["--git-common-dir"], ["--git-path", "index"]))
+    files = {}
+    for top in (folder.resolve(), git_dir):
+        for root, dirs, names in os.walk(top):
+            for path in (Path(root, name) for name in dirs + names):
+                if path != index:  # `git status` rewrites the index itself; `state` covers what it holds
+                    files[path] = _fingerprint(path)
+    return (*state, files)
 
 
 def _call(db: sqlite3.Connection, args: argparse.Namespace) -> None:

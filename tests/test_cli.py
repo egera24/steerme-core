@@ -7,6 +7,7 @@ import json
 import sys
 
 import pytest
+from conftest import sh
 
 from steerme import __version__, cli, harness, lock, store
 
@@ -97,6 +98,11 @@ COMMIT = ("import subprocess; subprocess.run(['git', '-c', 'user.name=t', '-c', 
     "import os; os.remove('build/old.txt')",
     "import os; os.mkdir('empty')",
     COMMIT,
+    # same length, old time stamp put back
+    "import os; s = os.stat('build/old.txt'); open('build/old.txt', 'w').write('new'); "
+    "os.utime('build/old.txt', ns=(s.st_atime_ns, s.st_mtime_ns))",
+    "import subprocess; subprocess.run(['git', 'remote', 'set-url', 'origin', 'elsewhere'], check=True)",
+    "open('.git/hooks/pre-commit', 'w').write('x')",
 ])
 def test_call_fails_when_the_agent_changes_the_project(lab, monkeypatch, edit):
     (lab / ".git" / "info" / "exclude").write_text("build/\n")
@@ -107,6 +113,26 @@ def test_call_fails_when_the_agent_changes_the_project(lab, monkeypatch, edit):
     with pytest.raises(SystemExit, match="changed the project folder"):
         cli.main(["call", "LAB-1", "q"])
     assert [r["outcome"] for r in calls()] == ["failed"]
+
+
+@pytest.mark.parametrize("harmless", [
+    "import os; os.utime('app.py', (0, 0))",  # git status then rewrites its index
+    "text = open('app.py', 'rb').read(); open('app.py', 'wb').write(text)",
+    "import subprocess; subprocess.run(['git', 'status'], check=True, capture_output=True)",
+])
+def test_call_allows_what_changes_no_content(lab, capsys, monkeypatch, harmless):
+    use_agent(monkeypatch, f"{harmless}\n{ANSWER}")
+    assert "It adds numbers." in steer(capsys, "call", "LAB-1", "q")
+
+
+def test_call_checks_git_settings_kept_outside_a_worktree(repo, tmp_path, capsys, monkeypatch):
+    sh(repo, "git", "worktree", "add", "-q", str(tmp_path / "wt"))
+    steer(capsys, "project", "add", "WT", "wt", str(tmp_path / "wt"))
+    steer(capsys, "change", "add", "WT", "x")
+    use_agent(monkeypatch, "import subprocess; "
+              f"subprocess.run(['git', 'config', 'core.hooksPath', 'x'], check=True)\n{ANSWER}")
+    with pytest.raises(SystemExit, match="changed the project folder"):
+        cli.main(["call", "WT-1", "q"])
 
 
 def test_a_failed_call_is_recorded_and_reported(lab, monkeypatch):
