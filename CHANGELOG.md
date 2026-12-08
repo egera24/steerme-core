@@ -6,6 +6,18 @@ All notable changes to the SteerMe kit are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+- The phase-by-phase roadmap (`docs/roadmap/`), `AGENTS.md` and `CLAUDE.md`.
+- CI for this repo (pytest + ruff), required on `main`.
+
+### Changed
+- RULES #1 no longer names the approval label; #8 replaces the 800-line budget with "prove every phase".
+- The checks, review parsing and caps moved to `src/steerme/gates.py`.
+
+### Removed
+- The GitHub-label runner: `steer labels/once/run/status`, the label states, issue and comment handling, and
+  `runs.jsonl` logging. There is no end-to-end run until the new pipeline provides one.
+
 ## [0.2.0] — 2026-12-08
 
 ### Changed

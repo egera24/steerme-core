@@ -1,68 +1,36 @@
 # steerme-core
 
-**SteerMe v2: a thin runner that takes a GitHub issue to a reviewed pull request using headless coding agents.**
-You approve the plan and you merge the PR. Everything in between is automatic and bounded.
+**SteerMe takes a change from a request to a reviewed pull request using headless coding agents.** You approve the
+spec and the plan, and you merge the PR.
 
-```
-issue + label steer:queued
-  → steer:planning     planner writes a plan as an issue comment
-  → steer:plan-review  YOU add the label plan-approved (or comment to change the plan → re-plan)
-  → steer:coding       worktree + branch steer/<n>; coder runs headless
-  → steer:checking     .steer.yaml checks + test-guard; failures fed back (≤3 rounds)
-  → steer:reviewing    reviewer from a different vendor sees issue + diff only; a block gets 1 fix round
-  → steer:pr-open      PR opened with checks, review and cost; GitHub Actions must be green
-  → YOU merge          (or comment on the PR → rework with your comment as direction) → steer:done
-any cap hit → steer:parked + a comment saying why; comment on the issue to continue
-```
+> **Being rebuilt, phase by phase. There is nothing to run yet.** The earlier GitHub-label runner has been removed.
+> The plan, the phase status and the decisions are in [docs/roadmap/](docs/roadmap/README.md).
 
-GitHub labels are the only state. The runner can be stopped and restarted at any time. The rules it keeps from the
-old work are in [RULES.md](RULES.md); the archived design is in `docs/archive/`.
+## What is here now
 
-## Setup
+The building blocks that the new pipeline reuses, each covered by tests:
 
-> **Windows:** `steer` must run from a Python environment **outside** this folder. The folder's integrity label stops
-> a venv inside it from spawning Git's `sh` and from writing to `%TEMP%`, which is the same issue RouteMe documents.
-> A uv tool install puts the environment in `%APPDATA%\uv\tools`. With `--editable`, edits to `prompts/` and
-> `roles.yaml` take effect at once.
+| File | Does |
+|---|---|
+| `src/steerme/harness.py` + [`roles.yaml`](roles.yaml) + [`prompts/`](prompts/) | calls a headless agent CLI |
+| `src/steerme/worktree.py` | one git worktree and branch per task |
+| `src/steerme/guard.py` | test-guard: a change can't pass by weakening its tests |
+| `src/steerme/gates.py` | project checks, evidence-bound review findings, cost and time caps |
+| `src/steerme/config.py` | runner config and each project's `.steer.yaml` (see `templates/project/`) |
+| `src/steerme/gh.py` | opens a pull request |
 
-```powershell
-uv tool install --editable "C:\Python Projects\AI Coding\steerme-core"
-copy steer.config.example.yaml steer.config.yaml   # then edit: your projects, repos, local clones
-steer labels                                       # creates the steer:* labels in each repo
-```
-
-In each project repo:
-1. Copy `templates/project/.steer.yaml` to the repo root and set its `checks`.
-2. Copy `templates/project/.github/workflows/` (`ci.yml` and, if you want release PRs, `release.yml`).
-3. Protect `main`: require a PR, and require the `checks` and `pr-title` jobs.
-
-## Use
-
-```powershell
-steer run                # poll all projects; work up to `concurrency` issues at once
-steer once pulsedeck 12  # one step on one issue
-steer status             # issues by state + total runs, cost and parks
-```
-
-Then open an issue and add `steer:queued`.
-
-## Configure
-
-- [`roles.yaml`](roles.yaml) sets which CLI and model plays planner, coder and reviewer. Subscription CLIs (Claude Code,
-  Codex, agy) use their own logins. Any other model goes through RouteMe with OpenCode. The reviewer's vendor must
-  differ from the coder's.
-- [`prompts/`](prompts/) holds the prompt engineering. Every run logs the steerme-core commit in
-  `~/.steer/runs.jsonl`, so you can compare prompt versions.
-- `.steer.yaml` (per project) holds the checks, protected paths, test paths and caps (rounds, review rounds, dollars,
-  minutes).
+The rules it keeps are in [RULES.md](RULES.md); the archived design is in `docs/archive/`.
 
 ## Develop
 
+> **Windows:** run from a Python environment **outside** this folder. The folder's integrity label stops a venv inside
+> it from spawning Git's `sh` and from writing to `%TEMP%`.
+
 ```powershell
 $env:UV_PROJECT_ENVIRONMENT = "$env:LOCALAPPDATA\steerme-runtime\venv"   # this terminal only
-uv run pytest      # guard cases + the full loop against a real git repo with a fake GitHub and fake agents
+uv run pytest      # real git repos; no GitHub calls and no real agents
 uv run ruff check .
 ```
 
-The budget is 800 lines of code in `src/` (it is about 670 now). Until 10 PRs have merged on a real project, nothing
-gets added unless it unblocks a merge.
+Every change goes to `main` through a pull request: CI must be green, an AI from a different vendor reviews it, and
+the owner merges.

@@ -1,0 +1,72 @@
+# SteerMe roadmap: phase-by-phase development
+
+This folder is the single plan for turning steerme-core from the thin GitHub-label runner into the target pipeline
+decided on 2026-12-08. Each phase is built in its own session or sessions. Every phase starts with a **discussion**
+of its blocks and only then moves on to **building**.
+
+- [DECISIONS.md](DECISIONS.md): everything decided so far. Read it before any phase.
+- One file per phase (table below). Each has the blocks it covers, what's already decided, the open questions to
+  discuss first (each with a recommendation), draft build steps, the done criteria and a log.
+- Whiteboard (visual overview): https://claude.ai/artifact/ArmmTMxhPKdC14mPn73U8D
+
+## Status
+
+| Phase | File | Pipeline blocks | Status |
+|---|---|---|---|
+| 0 | [Foundation](phase-0-foundation.md) | repo, rules, way of working | review |
+| 1 | [Local store (SQLite)](phase-1-store.md) | state + metrics (cross-cutting) | not started |
+| 2 | [Personas + adapters](phase-2-personas.md) | personas, roles, tokens (cross-cutting) | not started |
+| 3 | [Intake → spec](phase-3-intake-to-spec.md) | Intake form · Triage · Enrich · Spec · approve spec | not started |
+| 4 | [Plan → build → integrate](phase-4-plan-to-integrate.md) | Plan · approve plan · Split · Code · Review · Integrate | not started |
+| 5 | [PR + merge](phase-5-pr-and-merge.md) | PR + CI · You merge | not started |
+| — | **Checkpoint** | start the 10-merged-PRs trial on a real project | — |
+| 6 | [Local progress page](phase-6-progress-page.md) | DAG view · metrics dashboard | not started |
+| 7 | [Optional layers](phase-7-optional-layers.md) | Brainstorm workshop · Grill me · Plan council | not started |
+| 8 | [Parallel + learn](phase-8-parallel-and-learn.md) | parallel task groups · Learn | not started |
+
+Status values: `not started` → `discussing` → `ready` (questions answered, steps refined) → `building` →
+`review` (PR open) → `done` (merged).
+
+## Cross-cutting topics: which phase owns them
+
+| Topic | Owner phase |
+|---|---|
+| Metrics rows, `steer stats` | 1 (store), 2 (token capture), 6 (dashboard) |
+| Personas, roles/permissions, effort, fallback | 2 |
+| Anti-slop rules (`prompts/_rules.md`) | 2 (file), 3–4 (used by every prompt) |
+| Spec-driven (criteria name their test level) | 3 (spec), 4 (plan maps tasks to criteria) |
+| Hexagonal / ports & adapters guidance | 4 (planner + coder rules) |
+| Failure path: park, retry, roll back | 1 (states), 4 (loops), 5 (CI) |
+| Docs update, release / versioning | 5 |
+| Money cost / subscriptions | deferred; raise in 6 |
+
+## Session protocol (how to run a phase)
+
+Start a fresh session in `steerme-core` and say **"start phase N"** or **"continue phase N"**. The agent then:
+
+1. **Reads** `AGENTS.md`, this file, `DECISIONS.md` and the phase file. It checks the phase's `Depends on` phases
+   are `done`. If one isn't, it stops and says so.
+2. **Discusses** (status → `discussing`): goes through the phase's *Discuss first* questions **one at a time**,
+   block by block, giving its recommendation first. Each answer is written straight into the phase file
+   (`Answer:` line) and added to `DECISIONS.md`. New questions that come up are added to the list. A question that
+   belongs to another phase is added to *that* phase's file.
+3. **Refines** (status → `ready`): rewrites *Build steps* into concrete tasks from the answers and shows them to
+   the owner for approval.
+4. **Builds** (status → `building`): on branch `phase/<N>-<slug>` from `main`. Tests come first (fake agents and
+   real git; the repo fixture is in `tests/conftest.py`), then the code. `uv run pytest` and `uv run ruff check .`
+   stay green.
+5. **Proves** it with a real run on `agent-delivery-lab`, as the phase's *Done when* says, and records the result
+   in the phase *Log*.
+6. **Hands over** (status → `review`): commits and opens a PR only when the owner asks. An AI from a different
+   vendor reviews the PR in a fresh session, without the author's reasoning, and its findings go into the PR in plain
+   words. This also applies to `fix/<slug>` PRs. The owner merges, and
+   status → `done`. Durable lessons go to AIMEMS, and progress is logged in the vault plan
+   `plans/ai-coding/2026-12-08-steerme-simplification-grill-working-notes.md`.
+
+A long phase can span sessions. Before stopping, the agent writes a dated *Log* line: what's done, what's next, and
+any blocker. The next session continues from that line.
+
+Rules for every session:
+- One phase at a time. Don't build ahead into a later phase. Note the idea in that phase's file instead.
+- Never merge, never push to `main`, and commit only when the owner asks (RULES.md).
+- Don't change a decision in `DECISIONS.md` silently. Reopen it with the owner and record the change with a date.

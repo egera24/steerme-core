@@ -38,10 +38,7 @@ class Project:
 @dataclass
 class Config:
     projects: list[Project]
-    concurrency: int = 2
-    poll_seconds: int = 60
     worktree_root: Path = Path.home() / ".steer" / "wt"
-    runs_log: Path = Path.home() / ".steer" / "runs.jsonl"
     kit: Path = Path(__file__).resolve().parents[2]  # where roles.yaml and prompts/ live
 
 
@@ -65,9 +62,6 @@ def load(path: Path) -> Config:
         for p in raw.get("projects", [])
     ]
     cfg = Config(projects=projects)
-    cfg.concurrency = raw.get("concurrency", cfg.concurrency)
-    cfg.poll_seconds = raw.get("poll_seconds", cfg.poll_seconds)
-    for key in ("worktree_root", "runs_log"):
-        if key in raw:
-            setattr(cfg, key, Path(raw[key]).expanduser())
+    if "worktree_root" in raw:
+        cfg.worktree_root = Path(raw["worktree_root"]).expanduser()
     return cfg
