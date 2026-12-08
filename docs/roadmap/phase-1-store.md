@@ -1,6 +1,6 @@
 # Phase 1: Local store (SQLite)
 
-**Status:** review · **Depends on:** 0 · **Blocks:** state and metrics (cross-cutting)
+**Status:** done · **Depends on:** 0 · **Blocks:** state and metrics (cross-cutting)
 
 ## Goal
 
