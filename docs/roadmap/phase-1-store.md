@@ -120,3 +120,6 @@ Token capture for Codex, time to first token and tokens per second (phase 2), th
   real call (claude-sonnet-5-5, 18 s, 2 turns, tokens in 4 / out 230 / cache read 44,241 / cache write 44,944),
   a human checkpoint and a park, each left as an intervention, 7 events, closed `cancelled`; the lab folder stayed
   clean. Next: the owner asks for the commit and PR, then a review by another vendor's AI.
+- 2026-12-08: PR #2 reviewed by Codex. Fixed: `steer call` missed files that git ignores or doesn't track; it now
+  compares every file in the project folder. 78 tests and ruff green; a second real lab call (`LAB-2`) passed. Notes
+  stored as typed: the owner left this for phase 4 (question 16 there).

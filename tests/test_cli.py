@@ -84,8 +84,25 @@ def test_call_records_one_row(lab, capsys, monkeypatch):
     assert "100" in steer(capsys, "stats", "--by", "stage", "--change", "LAB-1")
 
 
-@pytest.mark.parametrize("edit", ["open('app.py', 'w').write('X = 2')", "open('new.txt', 'w').write('x')"])
+COMMIT = ("import subprocess; subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', "
+          "'commit', '--allow-empty', '-qm', 'x'], check=True)")
+
+
+@pytest.mark.parametrize("edit", [
+    "open('app.py', 'w').write('X = 2')",
+    "open('new.txt', 'w').write('x')",
+    "open('draft.txt', 'w').write('longer than before')",  # already there, never added to git
+    "open('build/old.txt', 'w').write('longer than before')",  # inside an ignored folder
+    "open('build/new.txt', 'w').write('x')",
+    "import os; os.remove('build/old.txt')",
+    "import os; os.mkdir('empty')",
+    COMMIT,
+])
 def test_call_fails_when_the_agent_changes_the_project(lab, monkeypatch, edit):
+    (lab / ".git" / "info" / "exclude").write_text("build/\n")
+    (lab / "build").mkdir()
+    (lab / "build" / "old.txt").write_text("old")
+    (lab / "draft.txt").write_text("old")
     use_agent(monkeypatch, f"{edit}\n{ANSWER}")
     with pytest.raises(SystemExit, match="changed the project folder"):
         cli.main(["call", "LAB-1", "q"])

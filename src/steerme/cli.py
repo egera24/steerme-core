@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import sqlite3
 import sys
 import uuid
@@ -45,10 +46,17 @@ def _change_set(db: sqlite3.Connection, args: argparse.Namespace) -> None:
     print(" · ".join(v for v in (change_id, now["stage"], now["status"], now["outcome"]) if v))
 
 
-def _snapshot(folder: Path) -> tuple[str, ...]:
-    """Enough of the folder's git state to notice that a read-only agent wrote to it."""
-    return (git(folder, "status", "--porcelain", "--untracked-files=all"),
-            git(folder, "rev-parse", "HEAD", check=False), git(folder, "diff", "HEAD", check=False))
+def _snapshot(folder: Path) -> tuple[str, str, dict[str, tuple[int, int] | None]]:
+    """What a read-only agent must leave alone: git's state, and every file on disk, ignored ones included."""
+    files: dict[str, tuple[int, int] | None] = {}
+    for root, dirs, names in os.walk(folder):
+        dirs[:] = [d for d in dirs if d != ".git"]  # git rewrites its own files; the two lines below cover it
+        files.update((os.path.join(root, d), None) for d in dirs)
+        for name in names:
+            path = os.path.join(root, name)
+            info = os.lstat(path)
+            files[path] = (info.st_size, info.st_mtime_ns)
+    return (git(folder, "status", "--porcelain"), git(folder, "rev-parse", "HEAD", check=False), files)
 
 
 def _call(db: sqlite3.Connection, args: argparse.Namespace) -> None:
