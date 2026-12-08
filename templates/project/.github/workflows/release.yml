@@ -1,0 +1,16 @@
+# Conventional-commit PR titles -> a release PR with the changelog and the next semver tag.
+# Merging the release PR (your decision) creates the tag and GitHub release.
+name: release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          release-type: simple

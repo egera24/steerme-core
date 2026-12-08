@@ -1,0 +1,9 @@
+# Copy to steer.config.yaml (git-ignored) or point $STEER_CONFIG at your copy.
+concurrency: 2          # issues worked at once, each in its own worktree
+poll_seconds: 60
+worktree_root: ~/.steer/wt
+runs_log: ~/.steer/runs.jsonl
+projects:
+  - name: pulsedeck
+    repo: egera24/pulsedeck            # owner/name on GitHub
+    clone: C:/path/to/PulseDeck        # a local clone; worktrees branch off origin/<base>

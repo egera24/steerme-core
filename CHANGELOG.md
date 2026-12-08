@@ -6,6 +6,14 @@ All notable changes to the SteerMe kit are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-08
+
+### Changed
+- SteerMe v2: the kit/schema plan is replaced by a thin issue-to-PR runner. GitHub labels hold the state. A planner,
+  a coder and a reviewer from a different vendor run as headless CLIs (`roles.yaml`, `prompts/`). Check rounds and
+  cost/time caps are bounded, a test-guard blocks weakened tests, and `runs.jsonl` logs every run. The old docs moved
+  to `docs/archive/`; the carried rules are in `RULES.md`.
+
 ## [0.1.0-dev] — 2026-12-08
 
 ### Added

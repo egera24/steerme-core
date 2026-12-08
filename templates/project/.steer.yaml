@@ -1,0 +1,16 @@
+# Per-project SteerMe settings. Lives in the project repo root; the runner reads it from the local clone.
+base: main
+checks:                      # run in the worktree after each coder round; all must exit 0
+  - name: test
+    run: uv run pytest -q
+  - name: lint
+    run: uv run ruff check .
+protected:                   # the agent may not touch these (owner-only)
+  - .github/
+  - .steer.yaml
+test_paths: ["tests/", "test_", "_test.", ".test."]
+caps:
+  rounds: 3                  # coder <-> checks rounds per pass
+  review_rounds: 1           # review -> fix passes
+  usd: 3.0                   # reported cost per build
+  minutes: 60                # wall time per build

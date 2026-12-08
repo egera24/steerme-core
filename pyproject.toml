@@ -1,21 +1,16 @@
 [project]
 name = "steerme"
-version = "0.1.0.dev0"
-description = "SteerMe v1 kit: schemas, templates, prompts and the thin `steer` CLI"
+version = "0.2.0"
+description = "SteerMe: a thin runner that takes GitHub issues to reviewed pull requests with headless coding agents"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
 dependencies = [
-    "pydantic>=2.8",
-    "jsonschema>=4.23",
     "PyYAML>=6.0",
-    "typer>=0.12",
-    "rich>=13.7",
-    "python-frontmatter>=1.1",
 ]
 
 [project.scripts]
-steer = "steerme.cli:app"
+steer = "steerme.cli:main"
 
 [dependency-groups]
 dev = [
@@ -35,7 +30,7 @@ testpaths = ["tests"]
 addopts = "-ra"
 
 [tool.ruff]
-line-length = 100
+line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
