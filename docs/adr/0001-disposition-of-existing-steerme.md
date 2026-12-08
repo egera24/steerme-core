@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-08
 - **Deciders:** Owner (approval of the SteerMe v1 plan), Planner (Claude)
-- **Related:** [SteerMe v1 plan](../../../_review_2026-12-08/STEERME-PLAN-v2.md) · [System Blueprint v1](../../../../SteerMe/design/system-blueprint-v1.md) · [E1 exit](../../../../SteerMe/research/notes/E1-exit.md) · AM-002 · AM-003 · AM-004 · EXP-004R · EXP-008R · EXP-019 · EXP-020
+- **Related:** [SteerMe v1 plan](../../../_review_2026-12-08/STEERME-PLAN-v2.md) · [System Blueprint v1](../../../SteerMe/design/system-blueprint-v1.md) · [E1 exit](../../../SteerMe/research/notes/E1-exit.md) · AM-002 · AM-003 · AM-004 · EXP-004R · EXP-008R · EXP-019 · EXP-020
 
 ## Context
 
@@ -77,5 +77,5 @@ Adopt the dispositions below.
 
 - [SteerMe v1 plan (reviewed)](../../../_review_2026-12-08/STEERME-PLAN-v2.md)
 - Four-lane review: [Claude](../../../_review_2026-12-08/out/steerme-plan-review-claude.md), [Gemini](../../../_review_2026-12-08/out/steerme-plan-review-gemini.md), [ChatGPT](../../../_review_2026-12-08/out/steerme-plan-review-gpt.md), [DeepSeek](../../../_review_2026-12-08/out/steerme-plan-review-deepseek.md)
-- [System Blueprint v1](../../../../SteerMe/design/system-blueprint-v1.md), [state machine](../../../../SteerMe/design/state-machine.md), [data model](../../../../SteerMe/design/data-model.md), [E1 exit](../../../../SteerMe/research/notes/E1-exit.md)
+- [System Blueprint v1](../../../SteerMe/design/system-blueprint-v1.md), [state machine](../../../SteerMe/design/state-machine.md), [data model](../../../SteerMe/design/data-model.md), [E1 exit](../../../SteerMe/research/notes/E1-exit.md)
 - AM-002 / AM-003 / AM-004, EXP-004R, EXP-008R, EXP-019, EXP-020

@@ -115,7 +115,7 @@ The CLI is ~800–1,200 lines and is tested under the same workflow.
 
 ## 11. References
 
-- Approved plan: `../../../_review_2026-12-08/STEERME-PLAN-v2.md`
-- Four-lane review: `../../../_review_2026-12-08/out/steerme-plan-review-*.md`
+- Approved plan: `../../_review_2026-12-08/STEERME-PLAN-v2.md`
+- Four-lane review: `../../_review_2026-12-08/out/steerme-plan-review-*.md`
 - Disposition: `ADR-0001`.
-- Existing SteerMe: `../../../SteerMe/design/state-machine.md`, `data-model.md`, `E1-exit.md`.
+- Existing SteerMe: `../../SteerMe/design/state-machine.md`, `data-model.md`, `E1-exit.md`.
