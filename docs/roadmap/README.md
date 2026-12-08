@@ -13,7 +13,7 @@ of its blocks and only then moves on to **building**.
 
 | Phase | File | Pipeline blocks | Status |
 |---|---|---|---|
-| 0 | [Foundation](phase-0-foundation.md) | repo, rules, way of working | review |
+| 0 | [Foundation](phase-0-foundation.md) | repo, rules, way of working | done |
 | 1 | [Local store (SQLite)](phase-1-store.md) | state + metrics (cross-cutting) | not started |
 | 2 | [Personas + adapters](phase-2-personas.md) | personas, roles, tokens (cross-cutting) | not started |
 | 3 | [Intake → spec](phase-3-intake-to-spec.md) | Intake form · Triage · Enrich · Spec · approve spec | not started |

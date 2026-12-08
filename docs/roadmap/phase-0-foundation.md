@@ -1,6 +1,6 @@
 # Phase 0: Foundation
 
-**Status:** review · **Depends on:** nothing · **Blocks:** repo, rules, way of working
+**Status:** done · **Depends on:** nothing · **Blocks:** repo, rules, way of working
 
 ## Goal
 
@@ -128,3 +128,5 @@ Any runner code change other than removing the label runner (Q6).
   instead of `runs.jsonl`. Next: step 7 (owner's OK to commit and open the PR).
 - 2026-12-08: PR #1 open, `checks` green. Codex review: approve, two advisory notes (a local folder path in
   `AGENTS.md`; the whiteboard link, which opens only for the owner). Next: protect `main` (owner's OK), owner merges.
+- 2026-12-08: `main` protected (PR + `checks` required, applies to admins, no force push or deletion). Marked done in
+  PR #1 itself, so this takes effect when the owner merges it. Next: phase 1.
