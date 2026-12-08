@@ -4,6 +4,10 @@
   steer once <project> <issue>  take one step on one issue (debugging, first runs)
   steer run                     poll every project; work up to `concurrency` issues at once
   steer status                  open steer issues by state, plus run totals from runs.jsonl
+
+PROTOTYPE (needs the `prefect` extra):
+  steer server                  start the local Prefect server + UI (http://127.0.0.1:4200)
+  steer flow <project> "<title>" [--body ...] [--council]   run one task as a local Prefect flow
 """
 
 from __future__ import annotations
@@ -97,6 +101,27 @@ def cmd_status(args: argparse.Namespace) -> None:
           f"(log: {cfg.runs_log})")
 
 
+PREFECT_URL = "http://127.0.0.1:4200"
+
+
+def cmd_server(args: argparse.Namespace) -> None:
+    import subprocess
+
+    print(f"Prefect UI: {PREFECT_URL}  (Ctrl+C stops)")
+    env = {**os.environ, "PREFECT_SERVER_ANALYTICS_ENABLED": "false"}  # local only: no telemetry heartbeat
+    subprocess.run([sys.executable, "-m", "prefect", "server", "start"], check=False, env=env)
+
+
+def cmd_flow(args: argparse.Namespace) -> None:
+    os.environ.setdefault("PREFECT_API_URL", f"{PREFECT_URL}/api")  # report to the local server, not a temp one
+    from steerme.flow import steer_flow
+
+    path = Path(args.config or os.environ.get("STEER_CONFIG") or KIT / "steer.config.yaml")
+    state = steer_flow(args.project, args.title, body=args.body, council=args.council,
+                       config_path=str(path), return_state=True)
+    print(f"{state.name}: {state.message or ''}")
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="steer", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -112,6 +137,13 @@ def main(argv: list[str] | None = None) -> None:
     run.add_argument("--single", action="store_true", help="one poll pass, then exit")
     run.set_defaults(fn=cmd_run)
     sub.add_parser("status").set_defaults(fn=cmd_status)
+    sub.add_parser("server").set_defaults(fn=cmd_server)
+    fl = sub.add_parser("flow")
+    fl.add_argument("project")
+    fl.add_argument("title")
+    fl.add_argument("--body", default="")
+    fl.add_argument("--council", action="store_true", help="two planners + a judge")
+    fl.set_defaults(fn=cmd_flow)
     args = ap.parse_args(argv)
     args.fn(args)
 

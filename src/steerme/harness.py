@@ -40,7 +40,10 @@ class Result:
 
 def load_roles(path: Path) -> dict[str, Role]:
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))["roles"]
-    roles = {name: Role(name=name, **raw[name]) for name in ROLES}
+    missing = [name for name in ROLES if name not in raw]
+    if missing:
+        raise ValueError(f"roles.yaml: missing roles {missing}")
+    roles = {name: Role(name=name, **spec) for name, spec in raw.items()}  # extras: planner_b, judge
     if roles["reviewer"].vendor == roles["coder"].vendor:
         raise ValueError(
             f"roles.yaml: the reviewer must be a different vendor from the coder "

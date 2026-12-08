@@ -29,6 +29,7 @@ class Project:
     repo: str  # owner/name on GitHub
     clone: Path  # local clone the worktrees hang off
     base: str = "main"
+    deliver: str = "pr"  # pr | local  (used by the Prefect prototype)
     checks: list[Check] = field(default_factory=list)
     protected: list[str] = field(default_factory=lambda: [".github/", ".steer.yaml"])
     test_paths: list[str] = field(default_factory=lambda: ["tests/", "test_", "_test.", ".test."])
@@ -51,6 +52,7 @@ def load_project(name: str, repo: str, clone: Path) -> Project:
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else {}
     raw = raw or {}
     p = Project(name=name, repo=repo, clone=clone, base=raw.get("base", "main"))
+    p.deliver = raw.get("deliver", p.deliver)
     p.checks = [Check(**c) for c in raw.get("checks", [])]
     p.protected = raw.get("protected", p.protected)
     p.test_paths = raw.get("test_paths", p.test_paths)

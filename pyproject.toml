@@ -12,6 +12,11 @@ dependencies = [
 [project.scripts]
 steer = "steerme.cli:main"
 
+[project.optional-dependencies]
+prefect = [
+    "prefect>=3,<4",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8.3",

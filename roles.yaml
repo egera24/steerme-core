@@ -20,6 +20,19 @@ roles:
     input: stdin
     parse: claude-json
     timeout_min: 15
+  # Optional council roles (steer flow --council): a second planner from another vendor and a judge.
+  planner_b:
+    vendor: openai
+    cmd: [codex, exec, --sandbox, read-only, "-"]
+    input: stdin
+    parse: text
+    timeout_min: 15
+  judge:
+    vendor: anthropic
+    cmd: [claude, -p, --model, opus, --output-format, json]
+    input: stdin
+    parse: claude-json
+    timeout_min: 15
 
 # Alternatives (swap a block in):
 #   coder via Claude Code:  cmd: [claude, -p, --permission-mode, acceptEdits, --output-format, json]

@@ -70,6 +70,27 @@ def fmt_findings(findings: list[dict]) -> str:
     ) or "- none"
 
 
+def verify(project: Project, wt: Worktree, cwd: Path) -> tuple[str, str]:
+    """Test-guard, then the project checks. Returns (failure text or "", pass summary)."""
+    problems = guard.check(wt.diff_names(), wt.diff(), project.protected, project.test_paths)
+    if problems:
+        return "The test-guard refused the change:\n" + "\n".join(
+            f"- {p}" for p in problems), ""
+    summary = []
+    for c in project.checks:
+        try:
+            out = subprocess.run(c.run, shell=True, cwd=cwd, capture_output=True, text=True,
+                                 encoding="utf-8", errors="replace",
+                                 timeout=c.timeout_min * 60, check=False)
+            code, text = out.returncode, out.stdout + out.stderr
+        except subprocess.TimeoutExpired:
+            code, text = -1, f"timed out after {c.timeout_min} min"
+        if code != 0:
+            return f"Check `{c.name}` (`{c.run}`) failed:\n```\n{text[-3000:]}\n```", ""
+        summary.append(f"- {c.name}: pass (`{c.run}`)")
+    return "", "\n".join(summary) or "- no checks configured"
+
+
 class Runner:
     def __init__(self, cfg: Config, gh: GitHub | None = None,
                  run: Callable[..., harness.Result] = harness.run):
@@ -169,23 +190,7 @@ class Runner:
         raise Parked(f"still failing after {project.caps.rounds} rounds:\n{feedback[-1500:]}")
 
     def _verify(self, project: Project, wt: Worktree, cwd: Path) -> tuple[str, str]:
-        problems = guard.check(wt.diff_names(), wt.diff(), project.protected, project.test_paths)
-        if problems:
-            return "The test-guard refused the change:\n" + "\n".join(
-                f"- {p}" for p in problems), ""
-        summary = []
-        for c in project.checks:
-            try:
-                out = subprocess.run(c.run, shell=True, cwd=cwd, capture_output=True, text=True,
-                                     encoding="utf-8", errors="replace",
-                                     timeout=c.timeout_min * 60, check=False)
-                code, text = out.returncode, out.stdout + out.stderr
-            except subprocess.TimeoutExpired:
-                code, text = -1, f"timed out after {c.timeout_min} min"
-            if code != 0:
-                return f"Check `{c.name}` (`{c.run}`) failed:\n```\n{text[-3000:]}\n```", ""
-            summary.append(f"- {c.name}: pass (`{c.run}`)")
-        return "", "\n".join(summary) or "- no checks configured"
+        return verify(project, wt, cwd)
 
     def _open_pr(self, project: Project, issue: Issue, wt: Worktree, plan: str, checks_out: str,
                  advisory: list[dict], parsed: bool, budget: Budget) -> None:
