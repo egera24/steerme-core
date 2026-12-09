@@ -314,3 +314,6 @@ New pipeline layers; personas beyond the day-one four.
     set to `high`.
   - Tests: 161 pass, ruff clean.
   - Left: commit, pull request and the review by another vendor, when the owner asks.
+- 2026-12-09: pull request 3 reviewed by Codex (`gpt-6-luna`, high): BLOCK, three findings, all true. Fixed: a persona
+  chosen by hand could break the vendor rule; other spellings of a push to `main` were not blocked (real Claude and
+  OpenCode now refuse them and still push their own branch). Noted for phase 9: the Linux time limit.

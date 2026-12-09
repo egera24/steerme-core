@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 import pytest
@@ -113,9 +114,40 @@ def test_claude_read_only_command():
 @pytest.mark.parametrize("access", ["edit", "git"])
 def test_claude_writing_roles_cannot_merge_or_force_push(access):
     denied = after(claude.command(persona("claude"), access, "hi", None).argv, "--disallowedTools")
-    for forbidden in ("gh pr merge", "git push --force", "git push -f", "git push origin main"):
-        assert f"Bash({forbidden}" in denied and f"PowerShell({forbidden}" in denied
-    assert ("Bash(git commit" in denied) == (access == "edit")
+    for pattern in base.FORBIDDEN:
+        assert f"Bash({pattern})" in denied and f"PowerShell({pattern})" in denied
+    assert ("Bash(git commit*)" in denied) == (access == "edit")
+
+
+@pytest.mark.parametrize("command", [
+    "gh pr merge 3 --squash",
+    "gh api -X PUT repos/o/r/pulls/1/merge",
+    "git push --force origin work",
+    "git push --force-with-lease",
+    "git push origin work -f",
+    "git push origin main",
+    "git push upstream main",
+    "git push -u origin main",
+    "git push origin HEAD:main",
+    "git push origin work:refs/heads/main",
+    "git push origin +main",
+    "git push origin +work",
+    "git push origin main --tags",
+])
+def test_merging_force_pushing_and_pushing_to_main_are_forbidden(command):
+    assert any(fnmatchcase(command, pattern) for pattern in base.FORBIDDEN)
+
+
+@pytest.mark.parametrize("command", [
+    "git push",
+    "git push -u origin steer/12",
+    "git push origin fix/main-menu",
+    "git push origin maintenance",
+    "gh pr view 3",
+    "gh pr create --fill",
+])
+def test_an_agent_can_still_push_its_own_branch(command):
+    assert not any(fnmatchcase(command, pattern) for pattern in base.FORBIDDEN)
 
 
 def test_codex_commands():

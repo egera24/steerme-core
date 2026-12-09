@@ -84,6 +84,12 @@ def test_a_project_cannot_break_the_vendor_rule():
         personas.load(KIT / "personas").pick("guardian", project={"guardian": "fast-cheap"})
 
 
+@pytest.mark.parametrize("stage, chosen", [("guardian", "fast-cheap"), ("forge", "careful-reviewer")])
+def test_a_persona_chosen_by_hand_cannot_break_the_vendor_rule(stage, chosen):
+    with pytest.raises(ValueError, match="different vendor"):
+        personas.load(KIT / "personas").pick(stage, chosen=chosen)
+
+
 def test_a_call_gets_what_the_stage_needs_and_no_more():
     team = personas.load(KIT / "personas")
     assert personas.access("read-only", team.people["builder"]) == "read-only"

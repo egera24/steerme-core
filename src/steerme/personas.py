@@ -44,8 +44,11 @@ class Team:
         names = {**self.stages, **(project or {})}
         for key in names:
             _known_stage(key)
+        if chosen:
+            self.get(chosen)
+            names[stage] = chosen
         _check_vendors(self, names)
-        name = chosen or names.get(stage)
+        name = names.get(stage)
         if name is None:
             raise ValueError(f"stage '{stage}' has no persona; choose one by name")
         return self.get(name)

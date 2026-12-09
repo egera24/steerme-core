@@ -10,7 +10,7 @@ _WRITING = ("Edit", "Write", "NotebookEdit", "Bash", "PowerShell")
 
 
 def _blocked(commands: tuple[str, ...]) -> list[str]:
-    return [f"{shell}({command}:*)" for shell in ("Bash", "PowerShell") for command in commands]
+    return [f"{shell}({command})" for shell in ("Bash", "PowerShell") for command in commands]
 
 
 def command(persona, access: str, prompt: str, session: str | None) -> Command:
@@ -19,7 +19,7 @@ def command(persona, access: str, prompt: str, session: str | None) -> Command:
         mode, allowed, denied = "manual", _READ, list(_WRITING)
     else:
         mode, allowed = "acceptEdits", (*_READ, "Agent", "Bash", "PowerShell")
-        denied = _blocked(FORBIDDEN + (("git commit", "git push") if access == "edit" else ()))
+        denied = _blocked(FORBIDDEN + (("git commit*", "git push*") if access == "edit" else ()))
     argv = ["claude", "-p", "--model", persona.model, "--effort", persona.effort, "--output-format", "stream-json",
             "--verbose", "--permission-mode", mode, "--allowedTools", ",".join(allowed),
             "--disallowedTools", ",".join(denied)]

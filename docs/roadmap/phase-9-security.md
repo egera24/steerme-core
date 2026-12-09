@@ -49,6 +49,8 @@ Start with a research pass: current tools and GitHub features, and what is free 
    gets past it. Antigravity ran a forbidden force push despite its rule, and Codex has no per-call block
    ([results](../research/2026-12-09-read-only-agents.md#what-the-built-adapters-hold-2026-12-09)). Rerun that test
    after tool updates.
+   Also from the phase 2 review: on Linux the time limit stops a process group, so a command that starts its own
+   session survives it. Windows uses a job object, which was tested. Close this before agents run on Linux.
    Answer: _open_
 7. **Hostile text:** web pages, repo files or issues that carry instructions for the agent.
    *Rec:* decide after the research pass.

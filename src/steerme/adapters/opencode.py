@@ -18,8 +18,8 @@ def command(persona, access: str, prompt: str, session: str | None) -> Command:
     rules = [_rule("*", "deny"), *(_rule(a, "allow") for a in _READ)]
     if access != "read-only":
         rules += [_rule("edit", "allow"), _rule("shell", "allow")]
-        blocked = FORBIDDEN + (("git commit", "git push") if access == "edit" else ())
-        rules += [_rule("shell", "deny", f"{c}*") for c in blocked]
+        blocked = FORBIDDEN + (("git commit*", "git push*") if access == "edit" else ())
+        rules += [_rule("shell", "deny", pattern) for pattern in blocked]
     model = f"{persona.model}#{persona.effort}" if persona.effort else persona.model
     argv = ["opencode", "run", "--standalone", "--format", "json", "--model", model]
     if session:

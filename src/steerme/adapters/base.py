@@ -9,7 +9,12 @@ from dataclasses import dataclass, field
 # Reading actions of the knowledge base (never writing) that a read-only agent may use.
 KNOWLEDGE = ("ai_memory-search", "ai_memory-get_note", "ai_memory-list_notes")
 # What no agent may run, whatever its role (a fence against mistakes, not against an agent determined to get round it).
-FORBIDDEN = ("gh pr merge", "git push --force", "git push -f", "git push origin main")
+# Patterns for a whole command line, `*` standing for anything.
+FORBIDDEN = (
+    "gh pr merge*", "gh api *merge*",
+    "git push --force*", "git push * --force*", "git push -f*", "git push * -f*", "git push * +*",
+    "git push * main", "git push * main *", "git push *:main", "git push *:main *", "git push *refs/heads/main*",
+)
 
 
 @dataclass
