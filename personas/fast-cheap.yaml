@@ -1,0 +1,7 @@
+provider: claude
+vendor: anthropic
+model: haiku
+effort: medium
+role: read-only
+timeout_min: 10
+fallback: backup-hy4

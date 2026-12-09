@@ -17,10 +17,11 @@ of its blocks and only then moves on to **building**.
 |---|---|---|---|
 | 0 | [Foundation](phase-0-foundation.md) | repo, rules, way of working | done |
 | 1 | [Local store (SQLite)](phase-1-store.md) | state + metrics (cross-cutting) | done |
-| 2 | [Personas + adapters](phase-2-personas.md) | personas, roles, tokens (cross-cutting) | not started |
+| 2 | [Personas + adapters](phase-2-personas.md) | personas, roles, tokens (cross-cutting) | review |
 | 3 | [Intake → spec](phase-3-intake-to-spec.md) | Intake form · Triage · Enrich · Spec · approve spec | not started |
 | 4 | [Plan → build → integrate](phase-4-plan-to-integrate.md) | Plan · approve plan · Split · Code · Review · Integrate | not started |
 | 5 | [PR + merge](phase-5-pr-and-merge.md) | PR + CI · You merge | not started |
+| 9 | [Security](phase-9-security.md) | secrets · CI and GitHub checks · agent access (proposed before the trial) | not started |
 | — | **Checkpoint** | start the 10-merged-PRs trial on a real project | — |
 | 6 | [Local progress page](phase-6-progress-page.md) | DAG view · metrics dashboard | not started |
 | 7 | [Optional layers](phase-7-optional-layers.md) | Brainstorm workshop · Grill me · Plan council | not started |
@@ -40,6 +41,7 @@ Status values: `not started` → `discussing` → `ready` (questions answered, s
 | Hexagonal / ports & adapters guidance | 4 (planner + coder rules) |
 | Failure path: park, retry, roll back | 1 (states), 4 (loops), 5 (CI) |
 | Docs update, release / versioning | 5 |
+| Security: leaked keys, CI and GitHub checks, agent access | 9 |
 | Money cost / subscriptions | deferred; raise in 6 |
 
 ## Session protocol (how to run a phase)

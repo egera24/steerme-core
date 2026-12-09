@@ -1,0 +1,13 @@
+# The persona each stage uses unless a project or the owner names another. Initial Prompt is the owner's own form.
+triage: fast-cheap
+prompt-factory: fast-cheap
+agent-workshop: deep-planner
+devils-advocate: deep-planner
+charter: deep-planner
+planitarium: deep-planner
+decomposer: deep-planner
+forge: builder
+guardian: careful-reviewer
+assembler: builder
+gatekeeper: builder
+sage: fast-cheap

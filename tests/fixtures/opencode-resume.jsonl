@@ -1,0 +1,3 @@
+{"type": "step_start", "timestamp": 1796772921214, "sessionID": "ses_da7fd1d3effe8dzBQ9vW1Y132P", "part": {"messageID": "msg_25802fc08001rxecMAZlLXQpsr", "type": "step-start"}}
+{"type": "text", "timestamp": 1796772921237, "sessionID": "ses_da7fd1d3effe8dzBQ9vW1Y132P", "part": {"messageID": "msg_25802fc08001rxecMAZlLXQpsr", "type": "text", "text": "42"}}
+{"type": "step_finish", "timestamp": 1796772921297, "sessionID": "ses_da7fd1d3effe8dzBQ9vW1Y132P", "part": {"messageID": "msg_25802fc08001rxecMAZlLXQpsr", "type": "step-finish", "reason": "stop", "tokens": {"input": 45, "output": 3, "reasoning": 1, "cache": {"read": 10240, "write": 0}}}}

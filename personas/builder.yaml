@@ -1,0 +1,7 @@
+provider: claude
+vendor: anthropic
+model: sonnet
+effort: medium
+role: git
+timeout_min: 45
+fallback: backup-deepseek

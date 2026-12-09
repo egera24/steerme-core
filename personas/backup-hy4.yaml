@@ -1,0 +1,6 @@
+provider: opencode
+vendor: tencent
+model: routeme-opencode/opencode/hy4-flash
+effort: medium
+role: read-only
+timeout_min: 20

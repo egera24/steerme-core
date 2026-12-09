@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from steerme import guard
+from steerme import guard, proc
+from steerme.adapters import CallResult
 from steerme.config import Caps, Project
-from steerme.harness import Result
 from steerme.worktree import Worktree
 
 
@@ -26,7 +25,7 @@ class Budget:
     usd: float = 0.0
     runs: list[str] = field(default_factory=list)
 
-    def spend(self, result: Result, what: str) -> None:
+    def spend(self, result: CallResult, what: str) -> None:
         self.usd += result.cost_usd or 0.0
         self.runs.append(f"{what}: {'ok' if result.ok else 'failed'}, {result.seconds:.0f}s"
                          + (f", ${result.cost_usd:.2f}" if result.cost_usd else ""))
@@ -67,12 +66,9 @@ def verify(project: Project, wt: Worktree, cwd: Path) -> tuple[str, str]:
         return "The test-guard refused the change:\n" + "\n".join(f"- {p}" for p in problems), ""
     summary = []
     for c in project.checks:
-        try:
-            out = subprocess.run(c.run, shell=True, cwd=cwd, capture_output=True, text=True,
-                                 encoding="utf-8", errors="replace",
-                                 timeout=c.timeout_min * 60, check=False)
-            code, text = out.returncode, out.stdout + out.stderr
-        except subprocess.TimeoutExpired:
+        out = proc.run(c.run, cwd, c.timeout_min * 60, shell=True)
+        code, text = out.code, out.stdout + out.stderr
+        if out.timed_out:
             code, text = -1, f"timed out after {c.timeout_min} min"
         if code != 0:
             return f"Check `{c.name}` (`{c.run}`) failed:\n```\n{text[-3000:]}\n```", ""

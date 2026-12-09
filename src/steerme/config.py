@@ -33,13 +33,15 @@ class Project:
     protected: list[str] = field(default_factory=lambda: [".github/", ".steer.yaml"])
     test_paths: list[str] = field(default_factory=lambda: ["tests/", "test_", "_test.", ".test."])
     caps: Caps = field(default_factory=Caps)
+    personas: dict[str, str] = field(default_factory=dict)  # stage -> persona name, instead of the default
+    ui_icons: list[str] = field(default_factory=list)  # a project with a user interface: its icon-only actions
 
 
 @dataclass
 class Config:
     projects: list[Project]
     worktree_root: Path = Path.home() / ".steer" / "wt"
-    kit: Path = Path(__file__).resolve().parents[2]  # where roles.yaml and prompts/ live
+    kit: Path = Path(__file__).resolve().parents[2]  # where personas/ and prompts/ live
 
 
 def load_project(name: str, repo: str, clone: Path) -> Project:
@@ -52,6 +54,8 @@ def load_project(name: str, repo: str, clone: Path) -> Project:
     p.protected = raw.get("protected", p.protected)
     p.test_paths = raw.get("test_paths", p.test_paths)
     p.caps = Caps(**raw.get("caps", {}))
+    p.personas = raw.get("personas") or {}
+    p.ui_icons = raw.get("ui_icons") or []
     return p
 
 

@@ -16,8 +16,7 @@ Feedback from the last check or review run (fix this first):
 $feedback
 
 Rules:
-- Keep the change to what the plan needs. No unrelated refactors or formatting churn.
-- Add or update tests that prove the change. Never delete, skip or weaken existing tests.
+- Follow the rules for every task, above.
 - Run the project's tests yourself before you finish, and fix what fails.
 - Commit your work with a clear message, or leave it uncommitted for the runner to commit. Do not push.
 - When done, reply with a short summary: what changed, what you tested, and anything left undone.
