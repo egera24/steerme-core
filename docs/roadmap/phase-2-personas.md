@@ -317,3 +317,7 @@ New pipeline layers; personas beyond the day-one four.
 - 2026-12-09: pull request 3 reviewed by Codex (`gpt-6-luna`, high): BLOCK, three findings, all true. Fixed: a persona
   chosen by hand could break the vendor rule; other spellings of a push to `main` were not blocked (real Claude and
   OpenCode now refuse them and still push their own branch). Noted for phase 9: the Linux time limit.
+- 2026-12-09: two more Codex checks of the fixes. The second found `git push --all` / `--mirror` open and the `gh api`
+  pattern too broad (fixed). The third confirmed both and blocked on one more: a plain `git push` while on `main`. Not
+  fixed here: no agent has a `git` role call yet, GitHub refuses direct pushes to `main` on this repository, and the
+  check belongs to the runner (phase 4, question 20).

@@ -145,7 +145,9 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
 20. **Checks the runner makes around a stage** (from the phase 2 build, 2026-12-09): an `edit` call can still commit
     with an unusual command, so compare HEAD before and after; check that an answer holds what the stage asked for
     (not only a summary); and park the change on a login or refused-request error. Writing stages also need the
-    `main`-moved warning that `steer call` has. If Codex is ever the builder, the runner commits for it.
+    `main`-moved warning that `steer call` has. If Codex is ever the builder, the runner commits for it. Refuse a `git`
+    role call in a folder that is on `main`: a plain `git push` there would push `main`, and no command pattern can
+    block that without blocking every plain push (phase 2 review).
 
 ## Build steps (draft)
 
