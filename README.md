@@ -15,7 +15,12 @@ The local store, and the building blocks that the new pipeline reuses, each cove
 |---|---|
 | `src/steerme/store.py` | the local database: changes, agent calls, human interventions |
 | `src/steerme/lock.py` | one runner per change |
-| `src/steerme/harness.py` + [`roles.yaml`](roles.yaml) + [`prompts/`](prompts/) | calls a headless agent CLI |
+| [`personas/`](personas/) + `src/steerme/personas.py` | who does the work: tool, model, effort and permission |
+| `src/steerme/adapters/` | starts Claude, Codex, OpenCode or Antigravity with its lock, and reads back usage |
+| `src/steerme/runner.py` | one call, and the backup persona when the first one is out |
+| `src/steerme/prompting.py` + [`prompts/`](prompts/) | the stage's prompt plus the rules every prompt carries |
+| `src/steerme/watch.py` | checks that a read-only call changed nothing and `main` did not move |
+| `src/steerme/proc.py` | a time limit stops a command and everything it started |
 | `src/steerme/worktree.py` | one git worktree and branch per task |
 | `src/steerme/guard.py` | test-guard: a change can't pass by weakening its tests |
 | `src/steerme/gates.py` | project checks, evidence-bound review findings, cost and time caps |
@@ -33,12 +38,26 @@ uv run steer project add LAB agent-delivery-lab "C:/path/to/agent-delivery-lab"
 uv run steer change add LAB "Add subtract"
 uv run steer change set LAB-1 --stage charter --status human-checkpoint --note "approve the spec"
 uv run steer call LAB-1 "In two sentences: what does this project do?"   # one real agent call
+uv run steer call LAB-1 "And where are its tests?" --follow-up              # same session
+uv run steer call LAB-1 "What would you check first?" --persona careful-reviewer
 uv run steer changes
 uv run steer stats --by stage      # or: persona, session
 ```
 
 Statuses are `queued`, `running`, `human-checkpoint`, `parked` and `closed`; giving `--outcome`
 (`merged`, `rejected`, `cancelled`) closes a change for good.
+
+## Who can do what
+
+`steer call` is always read-only. What each tool was able to hold in tests (2026-12-09):
+
+| Tool | Read-only | Edit files | Commit and push |
+|---|---|---|---|
+| Claude, OpenCode | yes | yes | yes, merge and force push blocked |
+| Codex | yes | yes, without network | not used: merge can't be blocked for one call |
+| Antigravity | not used | files only, no commands | not used: merge can't be blocked for one call |
+
+The merge block stops mistakes, not an agent that sets out to get round it (for example `git -c ... commit`).
 
 ## Develop
 

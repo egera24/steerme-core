@@ -1,0 +1,7 @@
+provider: codex
+vendor: openai
+model: gpt-6-luna
+effort: high
+role: read-only
+timeout_min: 20
+fallback: backup-hy4

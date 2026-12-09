@@ -360,8 +360,9 @@ approve. Nothing changes by itself.
   things are already defined."
 - "There should be roles which can define if the given agent shall modify files or not."
 
-**Function:** every layer runs as a **persona**: a provider route, model, effort, role and prompt file. Projects
-set a default persona per layer, and the intake can override it for one change.
+**Function:** every stage runs as a **persona**: a provider route, model, effort and role. The stage brings its own
+prompt. Each stage has a default persona; a project can change it, the Initial Prompt can override it for one change,
+and the owner can switch it at any stop for a stage that hasn't started.
 
 **Decided:**
 - **Permissions:** read-only / edit (own worktree, run tests) / git (commit and push own branch);
@@ -382,14 +383,9 @@ set a default persona per layer, and the intake can override it for one change.
 
 **Owner's words:** "There should also be skills or rules which help avoid AI slop."
 
-**Function:** one rules file included in every prompt and checked by the reviewer:
-- small diffs;
-- no unasked refactors;
-- no dead code;
-- no fake or skipped tests;
-- no unexplained new dependencies;
-- follow the existing style;
-- say "I don't know" rather than invent.
+**Function:** a short rules file included in every prompt, plus one UI rule for projects with a user interface. Each
+rule says what a script checks and what the reviewer judges:
+[the rules](research/2026-12-08-rule-checks.md).
 
 See [phase 2](roadmap/phase-2-personas.md).
 

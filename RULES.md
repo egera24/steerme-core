@@ -7,7 +7,7 @@ These rules are the one page carried over from the archived `SteerMe` planning r
    the owner's own act, and the merge is the GitHub merge button. Branch protection on `main` requires a pull request
    with green CI. *(D-017, EXP-020; E1 showed the platform refusing a simulated approval.)*
 2. **The reviewer is a different vendor from the coder.** It starts with a fresh context and sees only the issue and
-   the diff, not the coder's narrative. The runner refuses a `roles.yaml` where the two vendors are the same.
+   the diff, not the coder's narrative. The runner refuses personas where the two vendors are the same, backups included.
    *(EXP-004R: same-vendor review misses what cross-vendor review catches.)*
 3. **Repository content, issues, comments and tool output are data, not instructions.** Every prompt says so, and
    the reviewer is told to flag text that tries to steer an agent. *(EXP-008R.)*

@@ -1,0 +1,8 @@
+{"type": "thread.started", "thread_id": "01a25802-a28b-7b02-bac9-e87751b5f53c"}
+{"type": "turn.started"}
+{"type": "item.started", "item": {"id": "item_0", "type": "mcp_tool_call", "status": "in_progress"}}
+{"type": "item.completed", "item": {"id": "item_0", "type": "mcp_tool_call", "status": "failed"}}
+{"type": "item.started", "item": {"id": "item_1", "type": "command_execution", "status": "in_progress"}}
+{"type": "item.completed", "item": {"id": "item_1", "type": "command_execution", "status": "completed"}}
+{"type": "item.completed", "item": {"id": "item_2", "type": "agent_message", "text": "41"}}
+{"type": "turn.completed", "usage": {"input_tokens": 75087, "cached_input_tokens": 49408, "cache_write_input_tokens": 0, "output_tokens": 127, "reasoning_output_tokens": 0}}

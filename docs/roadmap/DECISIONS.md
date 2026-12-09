@@ -36,8 +36,11 @@ change a decision, strike it through and add the new one below it with a date an
 - `steerme-core` becomes a public repo, with a CI job (pytest + ruff) required on `main` (2026-12-08, phase 0).
 - Every SteerMe PR is reviewed by a different vendor's AI in a fresh session, with its findings in plain words in the
   PR (2026-12-08, phase 0).
-- `main` requires a PR and green CI, with no admin bypass and no force push. Agents get their own limited GitHub
-  login in phase 2 (2026-12-08, phase 0).
+- `main` requires a PR and green CI, with no admin bypass and no force push (2026-12-08, phase 0).
+- ~~Agents get their own limited GitHub login in phase 2.~~ Changed 2026-12-08 (phase 2): no separate login. A bad
+  merge is rolled back with GitHub's Revert, plus three guards: the protection on `main`, merge and force-push commands
+  blocked in each tool's permissions, and SteerMe stopping with a warning if `main` moved during a call. Reopened in
+  [phase 9](phase-9-security.md) before a project deploys on merge, uses real secrets or touches real data.
 - RULES.md #8 becomes "no line budget; every phase ends with green tests and a real lab run" (the freeze on new
   additions goes too). #1 keeps "only a human approves and merges" and drops the label wording (2026-12-08,
   phase 0).
@@ -115,7 +118,9 @@ Integrate → PR + CI → you merge → Learn. Brackets mark optional layers; tr
 
 ## Personas (2026-12-08)
 
-- A persona is a provider route, model, effort, role and prompt file.
+- ~~A persona is a provider route, model, effort, role and prompt file.~~ Changed 2026-12-08 (phase 2): one persona
+  runs several stages with different prompts.
+- A persona is a provider route, model, effort and role. The stage picks the prompt (2026-12-08, phase 2).
 - **Permissions:**
   - `read-only`;
   - `edit`: own worktree, run tests;
@@ -136,6 +141,63 @@ Integrate → PR + CI → you merge → Learn. Brackets mark optional layers; tr
 
   The council planner, workshop crew and synthesizer are added when their layers are built, and the metrics show
   whether they earn their place.
+- Phase 2 builds adapters for all four CLIs: Claude, Codex, OpenCode (to RouteMe) and Antigravity (2026-12-08,
+  phase 2).
+- One file per persona (`personas/<name>.yaml`) in steerme-core, with the default persona per stage in its own file.
+  A project's `.steer.yaml` and the Initial Prompt only pick persona names (2026-12-08, phase 2).
+- No raw CLI flags in a persona, and unknown fields are refused. A call gets the lower of the stage's needed
+  permission and the persona's role. The vendor rule covers fallbacks too, and a CLI's own silent model fallback isn't
+  used (2026-12-08, phase 2).
+- The persona is resolved when a stage starts (default → project → change). At any stop the owner may switch it for a
+  stage that hasn't started (2026-12-08, phase 2).
+- Day-one values (2026-12-08, phase 2): `fast-cheap` Claude Haiku 5.5, medium, read-only; `deep-planner` Claude Opus
+  5.5, medium, read-only; `builder` Claude Sonnet 5.5, medium, git; `careful-reviewer` Codex `gpt-6-luna`, high,
+  read-only.
+- Permissions are enforced twice: the tool's own limits and a runner check that a read-only call changed nothing. A
+  tool that can't enforce read-only isn't used for read-only work. Only a `git` persona commits; otherwise the runner
+  does (2026-12-08, phase 2).
+- Effort stays at four levels; the tools' extra `xhigh` isn't offered (2026-12-08, phase 2).
+- Backups are set from day one, to test them: DeepSeek through the OpenCode CLI, and OpenCode `hy4-flash` through
+  RouteMe Hub. Model errors (429, 404 and so on) get proper handling (2026-12-08, phase 2).
+- `builder` and `deep-planner` fall back to DeepSeek Flash (`opencode-go/deepseek-v4.1-flash`, not V4 Pro);
+  `careful-reviewer` and `fast-cheap` to Hy4-Flash (`routeme-opencode/opencode/hy4-flash`). The error rules are in
+  phase 2, question 7 (2026-12-08, phase 2).
+- Usage is read from each tool's detailed event output. A figure a tool doesn't report stays empty, never estimated
+  (2026-12-08, phase 2).
+- One agent session per task and role, not per pipeline run. SteerMe records each session, resumes it after a failed
+  check, closes it when the task ends, and starts fresh from the handoff note after a long wait. Stopping a call stops
+  everything it started (2026-12-08, phase 2).
+
+## Read-only calls (2026-12-09, phase 2)
+
+- Both locks: the tool's own limits (an allow list of reading actions) and a strict read-only prompt. No separate copy
+  of the project.
+- A read-only agent returns its whole result as its answer and SteerMe saves the file, after checking the answer.
+- The changed-folder check looks at the call's own folder and git's settings and hooks, not at other worktrees.
+
+- Found while building (2026-12-09), applying the rule that a tool which can't enforce a limit isn't used for it:
+  Antigravity only edits files (no commands), and Codex isn't used for the `git` role.
+- The owner accepted these limits for now (2026-12-09): memory search for OpenCode is settled in phase 3, the runner's
+  checks around writing stages in phase 4, and a stronger merge block in phase 9.
+
+## Agent setup (2026-12-08, phase 2)
+
+- Agent calls keep the owner's full setup (instructions, plugins, skills, connected services). A trimmed setup would
+  have started at about 11,000 tokens instead of 45,000. Permissions still decide what an agent may use.
+
+## Security (2026-12-08)
+
+- Security gets its own phase ([phase 9](phase-9-security.md)): leaked keys, better CI checks, GitHub's built-in
+  checks, and what agents can reach.
+
+## Anti-slop rules (2026-12-08, phase 2)
+
+- Every rule must be checkable in practice: each names what a script checks and what the reviewer judges. The nine
+  rules are the table in [the checks report](../research/2026-12-08-rule-checks.md).
+- Comments (rule 7) and spec/notes conflicts (rule 8) are advice and never block.
+- UI projects add one rule: actions on the project's icon list are icon-only, with a hidden name and a tooltip; every
+  other control gets a short text label.
+- Phase 2 writes the rule files and the reviewer checklist; the script checks are decided in phase 4.
 
 ## Local store (phase 1)
 

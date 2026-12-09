@@ -13,14 +13,23 @@ All notable changes to the SteerMe kit are recorded here. The format follows
   interventions with their wait time, and one lock per change.
 - `steer project add`, `change add`, `change set`, `call`, `changes` and `stats`.
 - `docs/pipeline.md`: what each pipeline stage is for, and the stage names.
+- Personas, one file each in `personas/`, with a default per stage; a project's `.steer.yaml` can name others.
+- Adapters for Claude, Codex, OpenCode and Antigravity: per-call permissions, session resume and token figures.
+- One backup try on a usage limit, outage or unknown model; login and refused-request errors wait for the owner.
+- Rules every prompt carries (`prompts/_rules.md`), a user-interface rule and the reviewer's checklist.
+- `steer call --persona` and `--follow-up`; sessions, error kinds and start-up tokens in the store.
+- A warning when `main` on the remote moves during a call.
 
 ### Changed
 - RULES #1 no longer names the approval label; #8 replaces the 800-line budget with "prove every phase".
 - The checks, review parsing and caps moved to `src/steerme/gates.py`.
+- A time limit now stops a command and everything it started, for agents and project checks.
+- The changed-folder check ignores other worktrees and shared branches.
 
 ### Removed
 - The GitHub-label runner: `steer labels/once/run/status`, the label states, issue and comment handling, and
   `runs.jsonl` logging. There is no end-to-end run until the new pipeline provides one.
+- `roles.yaml` and `harness.py`, replaced by personas and adapters.
 
 ## [0.2.0] — 2026-12-08
 

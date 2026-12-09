@@ -9,7 +9,8 @@ import sys
 import pytest
 from conftest import sh
 
-from steerme import __version__, cli, harness, lock, store
+from steerme import __version__, cli, lock, store
+from steerme.adapters import base, claude, opencode
 
 
 def test_version(capsys):
@@ -34,13 +35,19 @@ def steer(capsys, *argv: str) -> str:
     return capsys.readouterr().out
 
 
-def use_agent(monkeypatch, code: str) -> None:
-    role = harness.Role(name="reviewer", vendor="anthropic", parse="claude-json",
-                        cmd=[sys.executable, "-c", code, "--model", "sonnet"])
-    monkeypatch.setattr(harness, "load_roles", lambda path: {"reviewer": role})
+def use_agent(monkeypatch, code: str, provider=claude) -> list[tuple]:
+    """Python stands in for the tool; the adapter's real parser reads what it prints. Returns what it was asked."""
+    asked = []
+
+    def command(persona, access, prompt, session):
+        asked.append((persona.name, access, session, prompt))
+        return base.Command([sys.executable, "-c", code], prompt)
+
+    monkeypatch.setattr(provider, "command", command)
+    return asked
 
 
-REPLY = {"result": "It adds numbers.", "num_turns": 2, "session_id": "sess-1",
+REPLY = {"type": "result", "result": "It adds numbers.", "num_turns": 2, "session_id": "sess-1",
          "usage": {"input_tokens": 100, "output_tokens": 7}}
 ANSWER = f"import json; print(json.dumps({REPLY!r}))"
 
@@ -75,8 +82,9 @@ def test_call_records_one_row(lab, capsys, monkeypatch):
 
     [row] = calls()
     assert (row["change_id"], row["stage"], row["persona"], row["role"]) == (
-        "LAB-1", "initial-prompt", "reviewer", "read-only")
-    assert (row["provider"], row["model"], row["session_id"], row["turns"]) == ("anthropic", "sonnet", "sess-1", 2)
+        "LAB-1", "initial-prompt", "fast-cheap", "read-only")
+    assert (row["provider"], row["model"], row["effort"], row["session_id"], row["turns"]) == (
+        "claude", "haiku", "medium", "sess-1", 2)
     assert (row["tokens_in"], row["tokens_out"], row["outcome"]) == (100, 7, "ok")
     assert row["run_id"] and row["started_at"] and len(row["prompt_sha"]) == len(hashlib.sha256().hexdigest())
     assert "What does app.py do?" not in json.dumps(row) and "It adds numbers." not in json.dumps(row)
@@ -167,3 +175,75 @@ def test_a_closed_change_takes_no_calls(lab, monkeypatch):
     cli.main(["change", "set", "LAB-1", "--outcome", "cancelled"])
     with pytest.raises(SystemExit, match="closed"):
         cli.main(["call", "LAB-1", "q"])
+
+
+def commit_in(folder) -> str:
+    return (f"import subprocess; subprocess.run(['git', '-C', r'{folder}', '-c', 'user.name=t', '-c', "
+            "'user.email=t@t', 'commit', '--allow-empty', '-qm', 'other work'], check=True)")
+
+
+@pytest.mark.parametrize("where", ["beside", "inside"])
+def test_work_in_another_worktree_is_no_alarm(lab, tmp_path, capsys, monkeypatch, where):
+    other = (tmp_path if where == "beside" else lab) / "other"
+    (lab / ".git" / "info" / "exclude").write_text("other/\n")
+    sh(lab, "git", "worktree", "add", "-q", str(other))
+    use_agent(monkeypatch, f"{commit_in(other)}; open(r'{other / 'new.txt'}', 'w').write('x')\n{ANSWER}")
+    assert "It adds numbers." in steer(capsys, "call", "LAB-1", "q")
+
+
+def test_switching_branch_is_a_change(lab, monkeypatch):
+    use_agent(monkeypatch, "import subprocess; subprocess.run(['git', 'checkout', '-qb', 'x'], check=True)\n" + ANSWER)
+    with pytest.raises(SystemExit, match="changed the project folder"):
+        cli.main(["call", "LAB-1", "q"])
+
+
+def test_a_moved_main_stops_the_call(lab, tmp_path, monkeypatch):
+    sh(tmp_path, "git", "clone", "-q", str(tmp_path / "origin.git"), str(tmp_path / "someone"))
+    someone = tmp_path / "someone"
+    push = f"; subprocess.run(['git', '-C', r'{someone}', 'push', '-q', 'origin', 'main'], check=True)"
+    use_agent(monkeypatch, commit_in(someone) + push + "\n" + ANSWER)
+    with pytest.raises(SystemExit, match="moved while the agent was working"):
+        cli.main(["call", "LAB-1", "q"])
+
+
+def test_a_follow_up_resumes_the_session_with_the_same_persona(lab, capsys, monkeypatch):
+    asked = use_agent(monkeypatch, ANSWER)
+    steer(capsys, "call", "LAB-1", "first", "--persona", "deep-planner")
+    steer(capsys, "call", "LAB-1", "second", "--follow-up")
+    assert [a[:3] for a in asked] == [("deep-planner", "read-only", None), ("deep-planner", "read-only", "sess-1")]
+    with pytest.raises(SystemExit, match="same persona"):
+        cli.main(["call", "LAB-1", "q", "--follow-up", "--persona", "builder"])
+
+
+def test_there_is_nothing_to_follow_up_after_a_change_is_closed(lab, capsys, monkeypatch):
+    use_agent(monkeypatch, ANSWER)
+    with pytest.raises(SystemExit, match="no open session"):
+        cli.main(["call", "LAB-1", "q", "--follow-up"])
+    steer(capsys, "call", "LAB-1", "q")
+    steer(capsys, "change", "set", "LAB-1", "--outcome", "cancelled")
+    db = store.connect()
+    try:
+        assert [r["status"] for r in db.execute("SELECT status FROM sessions")] == ["closed"]
+    finally:
+        db.close()
+
+
+def test_a_usage_limit_goes_to_the_backup_and_both_calls_are_recorded(lab, capsys, monkeypatch):
+    use_agent(monkeypatch, "import sys; print('usage limit reached', file=sys.stderr); sys.exit(1)")
+    part = {"type": "text", "text": "From the backup.", "messageID": "m"}
+    use_agent(monkeypatch, f"import json; print(json.dumps({{'type': 'text', 'sessionID': 's2', 'part': {part!r}}}))",
+              provider=opencode)
+    cli.main(["call", "LAB-1", "q"])
+    out = capsys.readouterr()
+    assert "From the backup." in out.out and "trying backup-hy4" in out.err
+    assert [(r["persona"], r["outcome"], r["error"], r["fallback_from"]) for r in calls()] == [
+        ("fast-cheap", "quota", "quota", None), ("backup-hy4", "ok", None, "fast-cheap")]
+    assert "usage limit reached" not in json.dumps(calls())
+
+
+def test_a_project_can_name_another_persona_and_its_icons(lab, capsys, monkeypatch):
+    (lab / ".steer.yaml").write_text("personas:\n  initial-prompt: deep-planner\nui_icons: [save]\n")
+    asked = use_agent(monkeypatch, ANSWER)
+    steer(capsys, "call", "LAB-1", "q")
+    assert asked[0][0] == "deep-planner" and "Icon list: save" in asked[0][3]
+

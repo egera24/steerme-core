@@ -6,6 +6,7 @@ text is ever stored.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sqlite3
@@ -58,6 +59,16 @@ MIGRATIONS = (
     CREATE TABLE events (
         id INTEGER PRIMARY KEY, change_id TEXT NOT NULL REFERENCES changes(id), at TEXT NOT NULL,
         stage TEXT NOT NULL, status TEXT NOT NULL, outcome TEXT, reason TEXT)
+    """,
+    """
+    CREATE TABLE sessions (
+        session_id TEXT PRIMARY KEY, change_id TEXT NOT NULL REFERENCES changes(id),
+        task_id INTEGER REFERENCES tasks(id), persona TEXT NOT NULL, provider TEXT NOT NULL, role TEXT NOT NULL,
+        folder TEXT NOT NULL, totals TEXT, created_at TEXT NOT NULL, last_used TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('open','closed')));
+    ALTER TABLE calls ADD COLUMN error TEXT;
+    ALTER TABLE calls ADD COLUMN error_status INTEGER;
+    ALTER TABLE calls ADD COLUMN startup_tokens INTEGER
     """,
 )
 
@@ -195,6 +206,8 @@ def set_state(db: sqlite3.Connection, change_id: str, *, stage: str | None = Non
                        "WHERE change_id = ? AND answered_at IS NULL", (kind or usual, at, note, change_id))
         if new in STOPPED and new != old:
             _insert(db, "interventions", change_id=change_id, asked_at=at, note=note)
+        if new == "closed":
+            db.execute("UPDATE sessions SET status = 'closed' WHERE change_id = ?", (change_id,))
 
 
 def record_call(db: sqlite3.Connection, change_id: str, **fields: object) -> None:
@@ -202,6 +215,27 @@ def record_call(db: sqlite3.Connection, change_id: str, **fields: object) -> Non
     _check("stage", fields.get("stage"), STAGES)
     with write(db):
         _insert(db, "calls", change_id=get_change(db, change_id)["id"], **fields)
+
+
+def save_session(db: sqlite3.Connection, session_id: str, change_id: str, *, persona: str, provider: str,
+                 role: str, folder: Path, totals: dict | None) -> None:
+    """Remember a tool's session so it can be resumed. `totals` is for a tool that only reports running totals."""
+    at, counted = now(), json.dumps(totals) if totals else None
+    with write(db):
+        db.execute(
+            "INSERT INTO sessions (session_id, change_id, persona, provider, role, folder, totals, created_at, "
+            "last_used, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open') "
+            "ON CONFLICT (session_id) DO UPDATE SET totals = excluded.totals, last_used = excluded.last_used",
+            (session_id, get_change(db, change_id)["id"], persona, provider, role, str(folder), counted, at, at))
+
+
+def last_session(db: sqlite3.Connection, change_id: str) -> sqlite3.Row:
+    change_id = get_change(db, change_id)["id"]
+    row = db.execute("SELECT * FROM sessions WHERE change_id = ? AND status = 'open' ORDER BY last_used DESC "
+                     "LIMIT 1", (change_id,)).fetchone()
+    if row is None:
+        raise ValueError(f"{change_id} has no open session to follow up; ask without --follow-up")
+    return row
 
 
 def _scope(db: sqlite3.Connection, project: str | None, change: str | None) -> tuple[str, list[str]]:
@@ -223,7 +257,8 @@ def stats(db: sqlite3.Connection, by: str = "stage", project: str | None = None,
     return db.execute(
         f"SELECT x.{GROUPINGS[by]} AS key, COUNT(*) AS calls, SUM(x.seconds) AS seconds, SUM(x.turns) AS turns, "
         "SUM(x.tokens_in) AS tokens_in, SUM(x.tokens_out) AS tokens_out, "
-        "SUM(x.tokens_cache_read) AS cache_read, SUM(x.tokens_cache_write) AS cache_write "
+        "SUM(x.tokens_cache_read) AS cache_read, SUM(x.tokens_cache_write) AS cache_write, "
+        "SUM(x.startup_tokens) AS startup "
         f"FROM calls x JOIN changes c ON c.id = x.change_id {where} GROUP BY 1 ORDER BY 1", args).fetchall()
 
 

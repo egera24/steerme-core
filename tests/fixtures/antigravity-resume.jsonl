@@ -1,0 +1,5 @@
+{"event": "init", "conversation_id": "955929b0-0021-415c-a9b8-21886b16a87b"}
+{"event": "step_update", "step_update": {"conversation_id": "955929b0-0021-415c-a9b8-21886b16a87b", "step_index": 4, "state": "DONE", "step_type": "user_input"}}
+{"event": "step_update", "step_update": {"conversation_id": "955929b0-0021-415c-a9b8-21886b16a87b", "step_index": 5, "state": "DONE", "step_type": "system_message", "duration_seconds": 0.0005171}}
+{"event": "step_update", "step_update": {"conversation_id": "955929b0-0021-415c-a9b8-21886b16a87b", "step_index": 6, "state": "DONE", "step_type": "agent_response", "text_delta": "42\n", "duration_seconds": 2.3507284, "usage": {"input_tokens": 2297, "output_tokens": 23, "thinking_tokens": 20, "cache_read_tokens": 17244, "total_tokens": 2320}}}
+{"event": "result", "result": {"conversation_id": "955929b0-0021-415c-a9b8-21886b16a87b", "status": "SUCCESS", "response": "42\n", "duration_seconds": 25.5531392, "num_turns": 2, "usage": {"input_tokens": 6761, "output_tokens": 217, "thinking_tokens": 152, "cache_read_tokens": 51167, "total_tokens": 6978}}}

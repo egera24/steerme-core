@@ -49,6 +49,11 @@
 6. **Money cost:** the deferred question. Add a list-price "equivalent $" column now, or keep tokens only?
    *Rec:* ask the owner again with the trial's real token numbers in front of them.
    Answer: _open_
+7. **Persona builder** (the owner's idea, 2026-12-08): create and edit personas in the UI. It writes files, so it goes
+   beyond the read-only page.
+   *Rec:* after the read-only page, as its own step: a form with fixed choices that writes one persona file and runs
+   the same checks as loading. Personas made there live in `~/.steer/personas/`, not in the steerme-core repo.
+   Answer: _open_
 
 ## Build steps (draft)
 

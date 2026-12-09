@@ -71,6 +71,8 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
    task with a handoff note?
    *Rec:* a fresh call per task + a handoff note. It's predictable, comparable in metrics, and works on every
    provider. Revisit if the metrics show heavy re-reading.
+   *Decided in phase 2 (2026-12-08):* one session per task, resumed after a failed check. Still open here: does a
+   review fix resume that session, and what counts as a "long wait"?
    Answer: _open_
 7. **Loop per task:**
    - code → unit + smoke checks + test-guard → feedback;
@@ -121,6 +123,31 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
     the pipeline writes park reasons itself, how do we keep secrets out of the database (RULES #7)?
     *Rec:* the runner writes only its own short reasons and never copies agent or command output into a note.
     Answer: _open_
+17. **Anti-slop checks a script runs** (from the phase 2 research, 2026-12-08,
+    [report](../research/2026-12-08-ai-slop.md)): beyond tests, ruff and the test guard, which checks join the Forge
+    loop?
+    *Rec:* a new-dependency flag and the size flag first. Dead-code and duplication scanners only if reviews show the
+    need.
+    *Added 2026-12-08* ([checks report](../research/2026-12-08-rule-checks.md)): also the extra ruff rules (with
+    per-project exceptions), running new tests against the old code, and for UI projects a browser test of the icon
+    list.
+    Answer: _open_
+18. **Testing the reviewer** (2026-12-08): research puts AI review quality low on real and large changes. How do we
+    know Guardian catches anything?
+    *Rec:* a small set of planted problems, run whenever the reviewer's model or prompt changes, and keep group diffs
+    small.
+    Answer: _open_
+19. **Deleting session files** (2026-12-08, [lifecycle report](../research/2026-12-08-session-lifecycle.md)): they hold
+    everything the agent read and printed. How long are they kept, and who deletes them?
+    *Rec:* decide once the store tracks sessions; keep failed ones longer than successful ones.
+    Answer: _open_
+
+20. **Checks the runner makes around a stage** (from the phase 2 build, 2026-12-09): an `edit` call can still commit
+    with an unusual command, so compare HEAD before and after; check that an answer holds what the stage asked for
+    (not only a summary); and park the change on a login or refused-request error. Writing stages also need the
+    `main`-moved warning that `steer call` has. If Codex is ever the builder, the runner commits for it. Refuse a `git`
+    role call in a folder that is on `main`: a plain `git push` there would push `main`, and no command pattern can
+    block that without blocking every plain push (phase 2 review).
 
 ## Build steps (draft)
 

@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from steerme import gates, harness
+from steerme import gates
+from steerme.adapters import CallResult
 from steerme.config import Caps, Check, Project
 from steerme.worktree import Worktree
 
@@ -59,7 +60,7 @@ def test_unreadable_review_is_reported():
 
 def test_cost_cap_parks():
     budget = gates.Budget(Caps(usd=0.1))
-    budget.spend(harness.Result("done", True, 1.0, 0.2), "coder")
+    budget.spend(CallResult(text="done", ok=True, seconds=1.0, cost_usd=0.2), "coder")
     with pytest.raises(gates.Parked, match="cost cap"):
         budget.check()
 

@@ -70,6 +70,8 @@ the spec from the terminal. All artifacts live in `.steer/<change-id>/` on the c
    gets the MCP tool?
    *Rec:* the runner calls search and pastes the top snippets in. It's cheaper, works with every provider, and
    shows up in the metrics.
+   From phase 2 (2026-12-09): a read-only OpenCode agent has no knowledge-base search, and both backup personas run on
+   OpenCode. The recommendation above closes that gap; the owner agreed to settle it here.
    Answer: _open_
 8. **"Optimizable" prompt:** how do we improve `brief.md` over time?
    *Rec:* the brief template is a versioned prompt file, and its version goes in every `calls` row. Phase 8

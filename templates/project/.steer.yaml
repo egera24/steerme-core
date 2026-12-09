@@ -14,3 +14,6 @@ caps:
   review_rounds: 1           # review -> fix passes
   usd: 3.0                   # reported cost per build
   minutes: 60                # wall time per build
+# personas:                  # another persona than the default for a stage (names from SteerMe's personas/)
+#   forge: builder
+# ui_icons: [save, delete]   # only for projects with a user interface: actions shown as an icon alone
