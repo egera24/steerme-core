@@ -133,6 +133,12 @@ def test_claude_writing_roles_cannot_merge_or_force_push(access):
     "git push origin +main",
     "git push origin +work",
     "git push origin main --tags",
+    "git push --all origin",
+    "git push origin --all",
+    "git push --mirror origin",
+    "gh api repos/o/r/pulls/1/merge -X PUT",
+    "gh api -X POST repos/o/r/merges -f base=main -f head=work",
+    "gh api graphql -f query=mutation{mergePullRequest(input:{})}",
 ])
 def test_merging_force_pushing_and_pushing_to_main_are_forbidden(command):
     assert any(fnmatchcase(command, pattern) for pattern in base.FORBIDDEN)
@@ -145,6 +151,8 @@ def test_merging_force_pushing_and_pushing_to_main_are_forbidden(command):
     "git push origin maintenance",
     "gh pr view 3",
     "gh pr create --fill",
+    "gh api repos/o/r/pulls/1 --jq .merge_commit_sha",
+    "gh api repos/o/r/pulls/1 --jq .mergeable",
 ])
 def test_an_agent_can_still_push_its_own_branch(command):
     assert not any(fnmatchcase(command, pattern) for pattern in base.FORBIDDEN)
