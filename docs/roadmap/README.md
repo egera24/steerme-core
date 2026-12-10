@@ -13,19 +13,19 @@ of its blocks and only then moves on to **building**.
 
 ## Status
 
-| Phase | File | Pipeline blocks | Status |
+| Phase | File | Stages | Status |
 |---|---|---|---|
 | 0 | [Foundation](phase-0-foundation.md) | repo, rules, way of working | done |
 | 1 | [Local store (SQLite)](phase-1-store.md) | state + metrics (cross-cutting) | done |
-| 2 | [Personas + adapters](phase-2-personas.md) | personas, roles, tokens (cross-cutting) | review |
-| 3 | [Intake → spec](phase-3-intake-to-spec.md) | Intake form · Triage · Enrich · Spec · approve spec | not started |
-| 4 | [Plan → build → integrate](phase-4-plan-to-integrate.md) | Plan · approve plan · Split · Code · Review · Integrate | not started |
-| 5 | [PR + merge](phase-5-pr-and-merge.md) | PR + CI · You merge | not started |
+| 2 | [Personas + adapters](phase-2-personas.md) | personas, roles, tokens (cross-cutting) | done |
+| 3 | [Initial Prompt → Charter](phase-3-initial-prompt-to-charter.md) | Initial Prompt · Triage · Prompt Factory · Charter (you approve) | ready |
+| 4 | [Planitarium → Assembler](phase-4-planitarium-to-assembler.md) | Planitarium (you approve) · Decomposer · Forge · Guardian · Assembler | not started |
+| 5 | [Gatekeeper](phase-5-gatekeeper.md) | Gatekeeper: PR + CI · you merge | not started |
 | 9 | [Security](phase-9-security.md) | secrets · CI and GitHub checks · agent access (proposed before the trial) | not started |
 | — | **Checkpoint** | start the 10-merged-PRs trial on a real project | — |
 | 6 | [Local progress page](phase-6-progress-page.md) | DAG view · metrics dashboard | not started |
-| 7 | [Optional layers](phase-7-optional-layers.md) | Brainstorm workshop · Grill me · Plan council | not started |
-| 8 | [Parallel + learn](phase-8-parallel-and-learn.md) | parallel task groups · Learn | not started |
+| 7 | [Optional layers](phase-7-optional-layers.md) | Agent Workshop · Devil's Advocate · Planitarium council · Spike | not started |
+| 8 | [Parallel + Sage](phase-8-parallel-and-sage.md) | parallel task groups · Sage | not started |
 
 Status values: `not started` → `discussing` → `ready` (questions answered, steps refined) → `building` →
 `review` (PR open) → `done` (merged).
@@ -37,7 +37,7 @@ Status values: `not started` → `discussing` → `ready` (questions answered, s
 | Metrics rows, `steer stats` | 1 (store), 2 (token capture), 6 (dashboard) |
 | Personas, roles/permissions, effort, fallback | 2 |
 | Anti-slop rules (`prompts/_rules.md`) | 2 (file), 3–4 (used by every prompt) |
-| Spec-driven (criteria name their test level) | 3 (spec), 4 (plan maps tasks to criteria) |
+| Spec-driven (criteria name their test level) | 3 (Charter), 4 (Planitarium maps tasks to criteria) |
 | Hexagonal / ports & adapters guidance | 4 (planner + coder rules) |
 | Failure path: park, retry, roll back | 1 (states), 4 (loops), 5 (CI) |
 | Docs update, release / versioning | 5 |

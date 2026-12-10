@@ -42,6 +42,9 @@
    - time to first token / tokens/sec by provider.
 
    *Rec:* these five. Use the `dataviz` skill when building them.
+   From phase 3 (2026-12-11): add "setup tokens as a share of each call" (the full agent setup starts each call at
+   about 45k tokens vs about 11k trimmed). The owner kept the full setup for now and wants it judged on these numbers
+   ([design-gaps research](../research/2026-12-10-design-gaps.md)).
    Answer: _open_
 5. **Actions in the UI** (approve / reject buttons), or read-only?
    *Rec:* read-only first. Approvals stay in the terminal so there's one way to do them. Revisit after the trial.

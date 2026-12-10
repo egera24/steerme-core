@@ -1,7 +1,7 @@
 # steerme-core
 
 **SteerMe takes a change from a request to a reviewed pull request using headless coding agents.** You approve the
-spec and the plan, and you merge the PR.
+Charter (the spec) and the plan, and you merge the PR.
 
 > **Being rebuilt, phase by phase. There is no pipeline yet.** The earlier GitHub-label runner has been removed.
 > The plan, the phase status and the decisions are in [docs/roadmap/](docs/roadmap/README.md).
@@ -36,7 +36,7 @@ Until the pipeline exists, you move changes by hand. Everything is kept in `~/.s
 ```powershell
 uv run steer project add LAB agent-delivery-lab "C:/path/to/agent-delivery-lab"
 uv run steer change add LAB "Add subtract"
-uv run steer change set LAB-1 --stage charter --status human-checkpoint --note "approve the spec"
+uv run steer change set LAB-1 --stage charter --status human-checkpoint --note "approve the Charter"
 uv run steer call LAB-1 "In two sentences: what does this project do?"   # one real agent call
 uv run steer call LAB-1 "And where are its tests?" --follow-up              # same session
 uv run steer call LAB-1 "What would you check first?" --persona careful-reviewer

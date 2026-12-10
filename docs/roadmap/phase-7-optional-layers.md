@@ -1,14 +1,17 @@
-# Phase 7: Optional layers (Brainstorm workshop · Grill me · Plan council)
+# Phase 7: Optional layers (Agent Workshop · Devil's Advocate · Planitarium council) + Spike
 
-**Status:** not started · **Depends on:** 3, 4 (and ideally the trial's first data) · **Blocks:** Brainstorm
-workshop · Grill me · Plan council
+**Status:** not started · **Depends on:** 3, 4 (and ideally the trial's first data) · **Stages:** Agent
+Workshop · Devil's Advocate · Planitarium council · Spike (separate node, working name)
 
 ## Goal
 
 Add the three optional layers that triage can switch on:
-- an interactive grill-me before the spec;
-- a parallel brainstorm workshop with a synthesizer;
-- a plan council (several planners + a neutral judge).
+- Devil's Advocate: an interactive grilling, one question at a time, before the Charter;
+- Agent Workshop: parallel agents with a synthesizer;
+- the Planitarium council: several planners + a neutral judge.
+
+It also adds the **Spike**: a separate node, not a layer of a change. It's a time-boxed research session that ends in
+a decision, not in merged code (see *Node: Spike* below).
 
 Each one adds its own personas. Its value is judged by the metrics: does it raise first-pass success, or lower
 total tokens and rework, compared with running without it?
@@ -16,14 +19,23 @@ total tokens and rework, compared with running without it?
 ## Already decided
 
 - All three are optional; triage proposes them and the owner can override.
-- Brainstorm: parallel agents + the owner; AIMEMS recall; a synthesizer merges ideas into options and marks
+- Agent Workshop: parallel agents + the owner; AIMEMS recall; a synthesizer merges ideas into options and marks
   conflicts; the owner picks. No gatekeeping reviewer. Outputs go to files, with a summary to AIMEMS.
-- Council: several models plan, and a neutral orchestrator (judge) merges them.
+- Planitarium council: several models plan, and a neutral orchestrator (judge) merges them.
 - New personas get added here (griller, workshop crew, synthesizer, council planner).
+- **Spike is its own node** (owner, 2026-12-10): for "I know what I want, but not whether or how it can be done". A
+  time-boxed session to explore, research and prototype, for example a whiteboard session with the Devil's Advocate
+  or an LLM council. It's planned separately from "not sure yet", which stays an Initial Prompt type for "I don't
+  know *what* I want" and is shaped into a Charter by the Devil's Advocate and the Agent Workshop.
+  Background: [the research](../research/2026-12-09-initial-prompt.md#spike-in-professional-practice).
 
 ## Discuss first
 
-### Block: Grill me
+### Stage: Devil's Advocate
+
+From phase 3 (2026-12-10): the Devil's Advocate is the **one place questions are asked**. It also takes over the
+simple terminal question step phase 3 builds for the Charter writer: when the writer finds a real gap, it goes to the
+Devil's Advocate, even if Triage didn't switch it on. The approved Charter never holds open questions.
 
 1. **How it's interactive:** the runner relays questions one at a time in the terminal (a read-only persona asks,
    the owner answers), or the runner opens an interactive CLI session with a grill prompt and an output-file
@@ -36,7 +48,7 @@ total tokens and rework, compared with running without it?
    *Rec:* yes, with a cap of 15 questions. The owner can type "enough" at any time.
    Answer: _open_
 
-### Block: Brainstorm workshop
+### Stage: Agent Workshop
 
 3. **How many agents, and what angles:** 2–3 personas (e.g. pragmatist, skeptic, user-advocate) on
    *different vendors*, or the same angle on different models?
@@ -56,7 +68,7 @@ total tokens and rework, compared with running without it?
    *Rec:* as listed.
    Answer: _open_
 
-### Block: Plan council
+### Option: Planitarium council
 
 7. **Size:** 2 planners on different vendors + a judge on a third model (or the same vendor as neither)?
    *Rec:* 2 planners + 1 judge. The judge sees the plans anonymized ("Plan A / Plan B"), so it can't favour a
@@ -70,6 +82,50 @@ total tokens and rework, compared with running without it?
    *Rec:* as listed. The metrics show whether it pays off.
    Answer: _open_
 
+### Node: Spike (time-boxed research)
+
+The model is how phase 2 and phase 3 research ran: the same neutral brief to several vendors' lanes, the key claims
+checked against the real pages, a summary page, then a discussion with the owner.
+
+10. **Name:** the other stages carry the owner's names (Charter, Forge, Sage…). What is this node called?
+    *Rec:* the owner names it; `Spike` is the working name and id until then.
+    Answer: _open_
+11. **How a spike starts:** its own Initial Prompt type with these fields: the question; why it matters (the decision
+    it unblocks); options already in mind; the time box; what to deliver (note, comparison, prototype). Triage may
+    suggest turning a "not sure yet" change into a spike, and the reverse.
+    *Rec:* as listed, started with `steer new --type spike`.
+    Answer: _open_
+12. **The time box:** measured in wall time, tokens or rounds? What happens when it's hit?
+    *Rec:* a token cap and a wall-time cap on the form (defaults per project). A cap hit stops the research and
+    writes up what was found, marked as cut short; it isn't retried silently.
+    Answer: _open_
+13. **What runs inside, in order:**
+    1. research lanes on different vendors with one neutral brief (read-only, web allowed);
+    2. a check of the key claims against their sources, and a summary;
+    3. a whiteboard session where the owner asks and steers, with the Devil's Advocate challenging the options;
+    4. optionally, an LLM council (the Planitarium council's judge) that weighs the options;
+    5. optionally, a prototype.
+
+    *Rec:* steps 1–3 always; 4 and 5 when the owner asks or Triage suggests it.
+    Answer: _open_
+14. **Prototypes:** where they live and what happens to them.
+    *Rec:* a throwaway branch `spike/<id>` in its own worktree. It's never turned into a PR or merged. The code is
+    evidence; a real change starts fresh from the decision.
+    Answer: _open_
+15. **Whiteboard:** a visual board for the session (like the roadmap whiteboard), or files only?
+    *Rec:* decide together with question 5. Files first (`.steer/<id>/spike.md` and the lane files), and a board
+    view once the format is stable.
+    Answer: _open_
+16. **What it ends in:** `spike.md` with the question, the options, the checked evidence with sources, the
+    recommendation and the owner's decision (go / no-go / more research). It's saved to AIMEMS. A "go" starts a
+    normal change pre-filled from the note (`steer new --from-spike LAB-7`).
+    *Rec:* as listed. The spike closes with outcome `decided` or `dropped`.
+    Answer: _open_
+17. **Does it need the code pipeline?** Steps 1–3 don't. Only the prototype needs worktrees from phase 4.
+    *Rec:* keep it in phase 7, where the Devil's Advocate, the Agent Workshop and the council are built. If the
+    owner wants spikes sooner, steps 1–3 could move to a small phase of their own after phase 5.
+    Answer: _open_
+
 ## Build steps (draft)
 
 1. Personas: `griller` (= deep-planner model, grill prompt), `workshop-*` (3), `synthesizer`, `planner-b`.
@@ -77,11 +133,13 @@ total tokens and rework, compared with running without it?
    `prototype/prefect` branch).
 3. Tests with fake agents for each layer + the triage switches.
 4. Lab run: one size-L change with all three layers on.
+5. Spike: its Initial Prompt type, lanes + claim check + summary, the whiteboard session, `spike.md`, the AIMEMS
+   note and `--from-spike`. Lab run: one spike from question to decision, and a change started from it.
 
 ## Done when
 
-Each layer runs when switched on, writes its file, is metered per call, and its output feeds the next layer (spec
-or plan).
+Each layer runs when switched on, writes its file, is metered per call, and its output feeds the next layer (Charter
+or Planitarium).
 
 ## Out of scope
 
@@ -90,3 +148,4 @@ Deciding whether the layers are worth keeping. That's for after the trial data.
 ## Log
 
 - 2026-12-08: drafted.
+- 2026-12-10: Spike added as a separate node (owner, during phase 3), questions 10–17.

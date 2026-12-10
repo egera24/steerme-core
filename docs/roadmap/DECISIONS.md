@@ -28,6 +28,14 @@ change a decision, strike it through and add the new one below it with a date an
 - The Prefect prototype is committed and pushed on `prototype/prefect` and kept as a reference (2026-12-08, phase 0).
 - Nothing from the prototype moves to `main` now; later phases take what they need from the branch (2026-12-08,
   phase 0).
+- **Own engine, not LangGraph** (2026-12-11, phase 3, owner, after Muse's outside review and the two-lane
+  [engine research](../research/2026-12-10-engine.md)): the shared stage engine is a table-driven state machine on
+  the existing SQLite store, with no new dependency. Reasons: approvals are separate commands after the process
+  exits, each stage commits its files to git, and LangGraph would re-run a whole agent call after a crash or an
+  approval, freeze stage names while changes are paused, and add a second database. Built like a framework: a
+  written table of allowed moves, save before the next step, a check at the start of each stage that git and the
+  store agree, one entry point. Reopen with Burr or LangGraph if the engine goes past ~500 lines or phase 8 needs
+  dynamic parallel plans.
 
 ## Developing SteerMe itself
 
@@ -53,9 +61,10 @@ change a decision, strike it through and add the new one below it with a date an
 
 ## Target pipeline (2026-12-08)
 
-Intake form → Triage → Enrich (one unified prompt) → [Brainstorm workshop] → [Grill me] → Spec (you approve) →
-Plan ([council]) → you approve the plan → Split into task groups → Code per task group → Review per branch →
-Integrate → PR + CI → you merge → Learn. Brackets mark optional layers; triage decides which of them run.
+Initial Prompt → Triage → Prompt Factory (one unified prompt) → [Agent Workshop] → [Devil's Advocate] → Charter
+(you approve) → Planitarium ([council]) → you approve the plan → Decomposer (task groups) → Forge per task group →
+Guardian per branch → Assembler → Gatekeeper (PR + CI → you merge) → Sage. Brackets mark optional layers; Triage
+decides which of them run. (Written in block names on 2026-12-08; reworded to stage names on 2026-12-09.)
 
 - **Stage names** (2026-12-08, phase 1): Initial Prompt, Triage, Prompt Factory, Agent Workshop, ~~Counsel~~ Devil's Advocate (renamed
   2026-12-08: too close to "plan council"), Charter,
@@ -82,16 +91,18 @@ Integrate → PR + CI → you merge → Learn. Brackets mark optional layers; tr
    "Tests changed" isn't a flag, because the test-guard covers it.
 2. **Tests are layered.** Unit + smoke run every coding round on the task-group branch. End-to-end runs once on
    the integration branch. CI re-runs everything on the PR.
-3. **Test choice:** each spec acceptance criterion names its test level (unit / smoke / e2e). A task is done when
+3. **Test choice:** each Charter acceptance criterion names its test level (unit / smoke / e2e). A task is done when
    its named tests exist and pass.
+   Extended 2026-12-10 (phase 3): a fourth level, `manual`, for checks only the owner can judge; the Charter's level
+   is provisional, and the planner may change it with a one-line reason but never leave a criterion untested.
 4. **Branching:** one branch per task group (one session = one branch), cut from the change's integration branch.
    The integration branch goes to `main` as one PR.
 5. **PR step:** the PR body holds a one-screen summary, the reviewer's findings, a demo script and token stats. If
    CI fails, the coder gets up to 2 fix rounds on the integration branch, then the change parks.
-6. **Storage:** `.steer/<change-id>/` in the project repo (spec, plan, tasks, handoffs), committed with the change.
+6. **Storage:** `.steer/<change-id>/` in the project repo (Charter, plan, tasks, handoffs), committed with the change.
    A summary and the decisions go to AIMEMS after the merge.
-7. **Brainstorm:** a synthesizer merges the parallel ideas into options and marks conflicts. The owner picks, and
-   the pick feeds grill-me and the spec. There's no gatekeeping reviewer.
+7. **Agent Workshop:** a synthesizer merges the parallel ideas into options and marks conflicts. The owner picks, and
+   the pick feeds the Devil's Advocate and the Charter. There's no gatekeeping reviewer.
 
 ## Metrics (2026-12-08)
 
@@ -112,6 +123,14 @@ Integrate → PR + CI → you merge → Learn. Brackets mark optional layers; tr
 
   Retries are counted per task and phase.
 - **Cost:** tokens only for now. Dollar figures and subscription handling are deferred.
+- **Caps in tokens, not dollars** (2026-12-11, phase 3, owner, after the
+  [design-gaps research](../research/2026-12-10-design-gaps.md)): the dollar cap goes, because only Claude reports
+  a dollar figure, so it could never fire for the other tools. The engine enforces rounds, review rounds, minutes and
+  a token cap per task, each with a test that a hit parks the task. The cap counts every token a call reports. A
+  call whose tool reports no tokens counts as "unknown" (never 0, never estimated); rounds and minutes still apply.
+  The token number is provisional until the phase 3 lab run measures real stage calls (only three short calls of
+  about 90–135k tokens each, cache included, are recorded so far). RULES.md #5 now says "rounds, tokens and
+  wall-clock".
 - **View:** local SQLite, `steer stats`, and a small local dashboard.
 - **Caveat:** time to first token and per-turn data need streaming output. Claude has it; Codex only partly. Some
   fields will be empty for some providers.
@@ -129,7 +148,7 @@ Integrate → PR + CI → you merge → Learn. Brackets mark optional layers; tr
   Only the runner opens PRs, and only the owner merges.
 - **Effort** is low / medium / high / max, translated per provider. Where a model has no effort setting, the value
   is ignored and the metrics row records that.
-- **Assignment:** `.steer.yaml` maps each layer to a persona. The intake form can override that for one change.
+- **Assignment:** `.steer.yaml` maps each layer to a persona. The Initial Prompt can override that for one change.
   Triage may suggest cheaper personas, which are shown to the owner.
 - **Fallback:** each persona may name one fallback, used once on a quota or outage error and logged. The
   reviewer≠coder vendor rule still holds. With no fallback, the task parks.
@@ -157,6 +176,11 @@ Integrate → PR + CI → you merge → Learn. Brackets mark optional layers; tr
   tool that can't enforce read-only isn't used for read-only work. Only a `git` persona commits; otherwise the runner
   does (2026-12-08, phase 2).
 - Effort stays at four levels; the tools' extra `xhigh` isn't offered (2026-12-08, phase 2).
+- **Each stage's permission level lives in the engine's stage table** (2026-12-11, phase 3, owner, after the
+  [design-gaps research](../research/2026-12-10-design-gaps.md)): one fixed place says what a stage needs
+  (`read-only` / `edit` / `git`); the call gets the lower of that and the persona's role, as before. The four phase 3
+  stages are `read-only` and the runner commits their files. Network and credential columns wait for phase 9: no
+  tool can block the network per call on native Windows.
 - Backups are set from day one, to test them: DeepSeek through the OpenCode CLI, and OpenCode `hy4-flash` through
   RouteMe Hub. Model errors (429, 404 and so on) get proper handling (2026-12-08, phase 2).
 - `builder` and `deep-planner` fall back to DeepSeek Flash (`opencode-go/deepseek-v4.1-flash`, not V4 Pro);
@@ -184,11 +208,18 @@ Integrate → PR + CI → you merge → Learn. Brackets mark optional layers; tr
 
 - Agent calls keep the owner's full setup (instructions, plugins, skills, connected services). A trimmed setup would
   have started at about 11,000 tokens instead of 45,000. Permissions still decide what an agent may use.
+- Kept after the [design-gaps research](../research/2026-12-10-design-gaps.md) (2026-12-11, phase 3, owner): judged
+  later on measured setup tokens (phase 6) and on what agents can reach (phase 9, question 5).
 
 ## Security (2026-12-08)
 
 - Security gets its own phase ([phase 9](phase-9-security.md)): leaked keys, better CI checks, GitHub's built-in
   checks, and what agents can reach.
+- The environment allowlist for agent calls stays in phase 9 (question 5), not phase 3's engine (2026-12-11,
+  owner, after the [design-gaps research](../research/2026-12-10-design-gaps.md)).
+- Turned on now, ahead of phase 9 (2026-12-11, owner): secret scanning + push protection on `steerme-core`, and
+  `main` of `agent-delivery-lab` protected like `steerme-core`'s (PR, `ci` check, admins included, no force push or
+  deletion). The owner also reaches the lab's `main` only through PRs now.
 
 ## Anti-slop rules (2026-12-08, phase 2)
 
@@ -210,3 +241,68 @@ Integrate → PR + CI → you merge → Learn. Brackets mark optional layers; tr
   prompt's hash (2026-12-08, phase 1).
 - Change ids are a unique project key plus a per-project number (`LAB-12`), never reused and enforced by the database
   (2026-12-08, phase 1).
+
+## Initial Prompt → Charter (phase 3)
+
+- **Stage names everywhere** (2026-12-09, phase 3): docs use the stage names, not the block names. Each stage's
+  files carry its id: `.steer/<id>/initial-prompt.md`, `triage.json`, `prompt-factory.md`, `charter.md`;
+  `prompts/<stage-id>.md`; `templates/initial-prompt/`. Phase files and branches are named after their stages.
+  Only [pipeline.md](../pipeline.md#stage-names) keeps the block names, as the map between the two.
+- The Initial Prompt is a file: `steer new` writes `.steer/<id>/initial-prompt.md` from the type's template and
+  opens the editor. A web form may come with the progress page in phase 6 (2026-12-09, phase 3).
+- **"Not sure yet" stays** an Initial Prompt type for "I don't know *what* I want". It's shaped into a Charter by the
+  Devil's Advocate and the Agent Workshop (phase 7); until those exist, the Charter's open questions do it
+  (2026-12-10, phase 3).
+- **Spike is a separate node**, not a type of change: a time-boxed session to explore, research and prototype ("I
+  know what, but not whether or how"), with research lanes, a whiteboard session with the Devil's Advocate or an LLM
+  council, and a decision note at the end. Planned in [phase 7](phase-7-optional-layers.md), questions 10–17
+  (2026-12-10, phase 3).
+- **Five Initial Prompt types** (changed 2026-12-10, phase 3, after the research): feature, bug, design gap,
+  **maintenance** (refactor, library update, docs, small tweak; key question "what must keep working"), not sure yet.
+  The first decision had four (2026-12-08).
+- **Initial Prompt fields** (2026-12-10, phase 3): about two required fields per type plus a title; everything else
+  optional or "unknown"; only filled fields reach the agents; size, risk, severity and files come from the AI stages.
+  Bug, design gap and maintenance have an optional "your idea for a fix". The list is in phase 3, question 2.
+- No start from a GitHub issue for now; changes start only from `steer new` (2026-12-10, phase 3).
+- **Triage** (2026-12-10, phase 3, after the two-lane [research](../research/2026-12-10-triage.md)): three axes:
+  clarity (clear / gaps / open-ended), size (S / M / L, countable limits in files and lines) and risk (low / medium /
+  high). Clarity switches on Agent Workshop (open-ended) and Devil's Advocate (gaps); L or high risk switches on the
+  Planitarium council. Rules set a floor that only raises; the `fast-cheap` model sets the rest; an AI-free path
+  check after the Prompt Factory can raise risk or size; the owner can override. No separate bug severity (folded
+  into risk). Definitions, fields and the table are in phase 3, questions 4–5.
+- **Prompt Factory** (2026-12-10, phase 3, after the two-lane [research](../research/2026-12-10-prompt-factory.md)):
+  it never rewrites the owner's words. It keeps them word for word as the final say, and adds marked, AI-made
+  structure (restatement, constraints, open questions) and chosen context: a project map of pointers, candidate
+  files, at most 3 checked notes, at most 2 close past changes. No AGENTS.md/README (the tools load them) and no whole
+  files. About 4k tokens soft, 6k hard; XML parts with Markdown inside; the owner's words and the task go last; a fast
+  path with no model call for clear + S + low risk. Details: phase 3, question 6.
+- The runner reaches the knowledge base through the ai-memory command line, once per change; the chosen notes go into
+  the prompt (2026-12-10, phase 3).
+- "Optimizable" means a versioned Prompt Factory template, not a per-change rewrite: its version and the tokens per
+  part go in every `calls` row; automatic checks on each output; new versions are tested by replaying 15–30 past
+  changes and against a "no enrichment" run (2026-12-10, phase 3).
+- **Charter format** (2026-12-10, phase 3, after the two-lane [research](../research/2026-12-10-charter.md)): what and
+  why only; summary, scope, assumptions (`A-n`), acceptance criteria, manual checks, risks,
+  revision log. Criteria have fixed IDs and are plain-English "when / if … then …" sentences, one thing each, with a
+  test-level tag (`unit` / `smoke` / `e2e` / `manual`) and a source tag (`you` / `project` / `A-n`). Length scales
+  with Triage size. Bugs use current / expected / must-keep-working. Details: phase 3, question 9.
+- **Who writes the Charter, and asking** (2026-12-10, phase 3): `deep-planner` writes it; a script checks its format
+  before the owner sees it. One way of asking: if the writer finds a real gap, the question goes to the owner one at
+  a time before the Charter is shown (a simple terminal step in phase 3, the Devil's Advocate from phase 7). The
+  approved Charter has no open-questions section, only assumptions (changed the same day from the format above).
+- **Approvals are always separate** (2026-12-10, phase 3, owner): Charter, then plan, then merge, for every change of
+  every size. One approach everywhere, and each decision answered on its own. Triage doesn't suggest combining them.
+- **Approve / reject** (2026-12-10, phase 3): `steer show <id>` shows the Charter with a 4-point checklist;
+  `steer approve <id>` freezes it (status, time, hash, commit); `steer reject <id> "note"` needs a note, and the
+  writer makes a targeted edit that keeps AC IDs, logs a revision line and shows what changed first. After 2
+  rejections it switches to one-at-a-time questions. Each is an intervention with its wait time. The same commands
+  serve the plan in phase 4.
+- **Branch from the start** (2026-12-10, phase 3): `steer new` creates the integration branch `steer/<id>` (full
+  change id) with a worktree under `~/.steer/wt/<id>`; the runner commits each stage's file there. The owner's
+  project folder is never touched.
+- **No reused numbers after a lost database** (2026-12-10, phase 3): before taking a number, the runner skips any
+  whose `.steer/<id>/` folder or `steer/<id>` branch (local or GitHub) already exists.
+- **Brand-new project** (2026-12-10, phase 3): `steer init <name>` creates the folder, a private GitHub repo, a
+  starter `.steer.yaml` and a first commit on `main`, and registers the project. The first change is a normal
+  `steer new`; the choice of language and tools is asked as a real gap. The CI template is phase 5's, protecting
+  `main` is phase 9's.

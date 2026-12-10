@@ -1,6 +1,6 @@
-# Phase 8: Parallel task groups + Learn
+# Phase 8: Parallel task groups + Sage
 
-**Status:** not started · **Depends on:** 4, 5 (and trial data) · **Blocks:** parallel task groups · Learn
+**Status:** not started · **Depends on:** 4, 5 (and trial data) · **Stages:** parallel task groups (Forge) · Sage
 
 ## Goal
 
@@ -30,7 +30,7 @@
    phase 1 stays.
    Answer: _open_
 
-### Block: Learn
+### Stage: Sage
 
 4. **What goes to AIMEMS after a merge:**
    - a change summary (project-doc or log);

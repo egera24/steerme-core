@@ -1,6 +1,6 @@
 # Phase 2: Personas and adapters
 
-**Status:** review · **Depends on:** 1 · **Blocks:** personas, roles/permissions, effort, fallback, token
+**Status:** done · **Depends on:** 1 · **Blocks:** personas, roles/permissions, effort, fallback, token
 capture (cross-cutting)
 
 ## Goal
@@ -44,7 +44,7 @@ prompt includes it from now on.
    *Rec:* this shape. The adapter owns the exact CLI flags, so personas never contain raw commands.
    *Rec (revised 2026-12-08, after the owner asked for best practices and future needs):*
    - No `prompt` in a persona: the stage picks its prompt. `deep-planner` already has to run the Charter, Planitarium,
-     Devil's Advocate and plan council judge prompts. (Changes a recorded decision.)
+     Devil's Advocate and Planitarium council judge prompts. (Changes a recorded decision.)
    - A stage also states the permission it needs. A call gets the lower of that and the persona's `role`; a persona
      below the need is refused.
    - steerme-core defines the personas and the default persona per stage. A project's `.steer.yaml` and the Initial
@@ -321,3 +321,5 @@ New pipeline layers; personas beyond the day-one four.
   pattern too broad (fixed). The third confirmed both and blocked on one more: a plain `git push` while on `main`. Not
   fixed here: no agent has a `git` role call yet, GitHub refuses direct pushes to `main` on this repository, and the
   check belongs to the runner (phase 4, question 20).
+- 2026-12-09: the owner merged pull request 3; phase 2 is done. The open review finding is part of a wider analysis the
+  owner asked for ([phase 9](phase-9-security.md), question 8).

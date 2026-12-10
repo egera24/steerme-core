@@ -1,11 +1,11 @@
-# Phase 4: Plan → task groups → code → review → integrate
+# Phase 4: Planitarium → Decomposer → Forge → Guardian → Assembler
 
-**Status:** not started · **Depends on:** 3 · **Blocks:** Plan · approve plan · Split · Code per task group ·
-Review per branch · Integrate
+**Status:** not started · **Depends on:** 3 · **Stages:** Planitarium (you approve the plan) · Decomposer · Forge ·
+Guardian · Assembler
 
 ## Goal
 
-From an approved spec:
+From an approved Charter:
 1. Produce a plan of tasks in task groups.
 2. Get the owner's approval.
 3. Build each group on its own branch, with a code ⇄ checks loop and a cross-vendor review.
@@ -18,14 +18,14 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
 
 - One branch per task group (one session = one branch), cut from the integration branch `steer/<id>`.
 - Unit + smoke run in every coding round; end-to-end runs once on the integration branch.
-- The reviewer is a different vendor and sees the spec ACs + the group diff, with a fresh context. A blocking
+- The reviewer is a different vendor and sees the Charter ACs + the group diff, with a fresh context. A blocking
   finding needs evidence.
 - Caps park the task. Plan files live in `.steer/<id>/`.
-- The plan council is phase 7; here there's a single planner.
+- The Planitarium council is phase 7; here there's a single planner.
 
 ## Discuss first
 
-### Block: Plan
+### Stage: Planitarium
 
 1. **Plan format (`plan.md` + `plan.json`):**
    - the approach in a few lines;
@@ -35,6 +35,10 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
 
    *Rec:* Markdown for the owner, JSON for the runner, written in one call. Every AC must be covered by at least
    one task, and the runner checks that.
+   From phase 3 (2026-12-10): the Charter's test levels are provisional (`unit` / `smoke` / `e2e` / `manual`). The plan
+   may change one with a one-line reason and logs it, but never leaves an AC untested. If the planner finds an AC
+   impossible, it proposes a Charter amendment instead of drifting. Tasks, test names and the Guardian's verdict all
+   point to AC IDs (`AC-3: PASS / FAIL / UNVERIFIED` with evidence; any FAIL names a concrete failing case).
    Answer: _open_
 2. **Hexagonal / ports & adapters:** how strongly?
    *Rec:* a planner and coder rule: "keep core logic free of I/O; put files, network, CLI and DB behind small
@@ -42,7 +46,7 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
    logic as advisory.
    Answer: _open_
 
-### Block: Split into task groups
+### Stage: Decomposer
 
 3. **Who splits:** the planner outputs groups directly, or a separate splitter call?
    *Rec:* the planner does it. One fewer call, and it knows why the tasks belong together.
@@ -55,17 +59,21 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
    *Rec:* as listed. The runner rejects a plan where two groups claim the same file (this matters for phase 8).
    Answer: _open_
 5. **Context packet per task (minimal context):**
-   - the spec excerpt (only its ACs);
+   - the Charter excerpt (only its ACs);
    - the task text;
    - its files list;
    - `_rules.md`;
    - the project AGENTS.md;
    - the previous task's handoff note.
 
-   *Rec:* as listed, written to `.steer/<id>/tasks/<task>.md`. No full brief or brainstorm history.
+   *Rec:* as listed, written to `.steer/<id>/tasks/<task>.md`. No full Prompt Factory prompt or Agent Workshop history.
+   From phase 3 (2026-12-10, [Prompt Factory research](../research/2026-12-10-prompt-factory.md)): drop the project
+   AGENTS.md from the packet, since Claude Code, Codex and OpenCode load it themselves (pasting it pays twice). Open:
+   whether the coder gets 2–3 whole files word for word when it's clear they'll be edited. A study found whole files
+   beat compressed context by 6.3 points, because compressed code breaks patches.
    Answer: _open_
 
-### Block: Code per task group
+### Stage: Forge
 
 6. **Same session or a fresh call per task:** resume one CLI session across a group's tasks, or a fresh call per
    task with a handoff note?
@@ -86,12 +94,12 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
    *Rec:* yes, ≤15 lines. It's the next task's context.
    Answer: _open_
 
-### Block: Review per branch
+### Stage: Guardian
 
 9. **When:** after all of a group's tasks, or after each task?
    *Rec:* once per group, on the group diff. One fix round for blocking findings, then park (as today).
    Answer: _open_
-10. **Reviewer input:** spec ACs + group plan + diff + `_rules.md` checklist. It doesn't see the coder's
+10. **Reviewer input:** Charter ACs + group plan + diff + `_rules.md` checklist. It doesn't see the coder's
     narrative or handoffs.
     *Rec:* as listed (RULES.md #2).
     Answer: _open_
@@ -100,7 +108,7 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
     *Rec:* yes. They're computed per group and rolled up per change.
     Answer: _open_
 
-### Block: Integrate
+### Stage: Assembler
 
 12. **Merge method:** merge (or squash) each group branch into `steer/<id>` in dependency order.
     *Rec:* a merge commit per group, which keeps the history readable. `main` gets a squash at the PR.
@@ -147,9 +155,19 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
     (not only a summary); and park the change on a login or refused-request error. Writing stages also need the
     `main`-moved warning that `steer call` has. If Codex is ever the builder, the runner commits for it. Refuse a `git`
     role call in a folder that is on `main`: a plain `git push` there would push `main`, and no command pattern can
-    block that without blocking every plain push (phase 2 review).
+    block that without blocking every plain push (phase 2 review). Before building any of this, see the wider analysis the
+    owner asked for ([phase 9](phase-9-security.md), question 8).
+    From phase 3 (2026-12-11, moved here by the owner): both lanes of the
+    [design-gaps research](../research/2026-12-10-design-gaps.md) propose that **only the runner pushes and opens
+    PRs**: agents at most commit, and the runner pushes with a token limited to one repo. That would also close the
+    push-on-`main` hole above. It reopens "a `git` persona commits and pushes its own branch" (DECISIONS, phase 2)
+    and needs phase 9 question 6 to take the login away from agents.
 
 ## Build steps (draft)
+
+- Naming (2026-12-09, from phase 3): the existing prompts `planner.md`, `coder.md` and `reviewer.md` become
+  `planitarium.md`, `forge.md` and `guardian.md`, and each stage's files carry its id. File names below give way to
+  this.
 
 1. Prompts: `planner.md` (rewritten for groups + AC mapping), `coder.md` (task packet + handoff),
    `reviewer.md` (ACs + checklist).
@@ -159,7 +177,7 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
    round and review-round limits (`Caps.rounds`, `Caps.review_rounds`) were enforced by the loop removed in phase 0,
    so `build.py` must enforce them again, with tests (RULES #5).
 4. `.steer.yaml`: `checks` gets levels (`unit`, `smoke`, `e2e`).
-5. Lab run: a feature that needs 2 groups goes from an approved spec to a green integration branch.
+5. Lab run: a feature that needs 2 groups goes from an approved Charter to a green integration branch.
 
 ## Done when
 
@@ -169,7 +187,7 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
 
 ## Out of scope
 
-The PR (phase 5), parallel groups (phase 8), and the plan council (phase 7).
+The PR (phase 5), parallel groups (phase 8), and the Planitarium council (phase 7).
 
 ## Log
 

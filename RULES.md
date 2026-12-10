@@ -13,7 +13,7 @@ These rules are the one page carried over from the archived `SteerMe` planning r
    the reviewer is told to flag text that tries to steer an agent. *(EXP-008R.)*
 4. **A review block needs evidence.** A blocking finding must name a `file`, a `line` and a reproducing check or a
    violated requirement. Without those, the runner downgrades it to advisory. *(AM-003 §3.)*
-5. **Caps are hard.** Each task has limits on rounds, dollars and wall-clock time. A cap hit parks the task with a
+5. **Caps are hard.** Each task has limits on rounds, tokens and wall-clock time. A cap hit parks the task with a
    comment saying why and what was tried, and is never retried silently. *(AM-003, AM-004: the repair loop must be
    bounded.)*
 6. **Tests cannot be weakened to pass.** The test-guard fails a change that deletes or skips tests or touches CI or

@@ -1,6 +1,6 @@
-# Phase 5: PR + CI → you merge
+# Phase 5: Gatekeeper (PR + CI → you merge)
 
-**Status:** not started · **Depends on:** 4 · **Blocks:** PR + CI · You merge · retire the label runner ·
+**Status:** not started · **Depends on:** 4 · **Stages:** Gatekeeper (PR + CI · you merge) · retire the label runner ·
 docs/release
 
 ## Goal
@@ -22,7 +22,7 @@ The old GitHub-label runner is deleted. Then the **checkpoint**: start the 10-me
 
 ## Discuss first
 
-### Block: PR + CI
+### Gatekeeper: PR + CI
 
 1. **PR body layout:**
    1. What changed and why (≤5 lines, plain words);
@@ -54,14 +54,14 @@ The old GitHub-label runner is deleted. Then the **checkpoint**: start the 10-me
    *Rec:* a planner rule — any user-visible change adds a docs task to the last group. The reviewer checks it.
    Answer: _open_
 
-### Block: You merge (and after)
+### Gatekeeper: you merge (and after)
 
 6. **After the merge:**
    - mark the change `merged`;
    - delete the group branches + worktrees and the remote `steer/<id>` (GitHub can auto-delete it);
    - write a short summary to the store.
 
-   *Rec:* as listed. The AIMEMS write is phase 8 (Learn).
+   *Rec:* as listed. The AIMEMS write is phase 8 (Sage).
    Answer: _open_
 7. **Retire the label runner:** delete the `steer:*` label flow (`gh.py` label parts, `loop.py` label state,
    `steer labels`) and keep `gh.py` for PRs only?
@@ -74,6 +74,12 @@ The old GitHub-label runner is deleted. Then the **checkpoint**: start the 10-me
    needed ≤1 extra intervention?
    *Rec:* any merged PR counts. The interventions per PR are reported alongside.
    Answer: _open_
+9. **CI template for a new project** (added 2026-12-10 from phase 3, question 15): `steer init` (built in phase 3)
+   makes a repo with no CI (`templates/project/.github/workflows/` already has a `ci.yml` and `release.yml` from the
+   label runner). Which starter CI workflow does it add, and how is it picked for the project's language?
+   *Rec:* a small template per common stack (tests + lint), added by `steer init` once the first change has picked
+   the stack.
+   Answer: _open_
 
 ## Build steps (draft)
 
@@ -85,7 +91,7 @@ The old GitHub-label runner is deleted. Then the **checkpoint**: start the 10-me
 
 ## Done when
 
-- One lab change goes from intake to merged with no manual fixes.
+- One lab change goes from the Initial Prompt to merged with no manual fixes.
 - The label runner code is gone; the README describes the new flow; tests are green.
 - The checkpoint project is chosen and its `.steer.yaml` is in place.
 
