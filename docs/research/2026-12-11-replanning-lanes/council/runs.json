@@ -1,0 +1,47 @@
+[
+  {
+    "model": "kilo/nemotron-super-vl-free",
+    "ok": true,
+    "seconds": 58,
+    "finish_reason": "stop",
+    "tokens_in": 799,
+    "tokens_out": 3859,
+    "error": null
+  },
+  {
+    "model": "opencode/beam-contributor",
+    "ok": true,
+    "seconds": 47,
+    "finish_reason": "stop",
+    "tokens_in": 808,
+    "tokens_out": 2378,
+    "error": null
+  },
+  {
+    "model": "nvidia/kimi-k3.1-pro",
+    "ok": true,
+    "seconds": 215,
+    "finish_reason": "stop",
+    "tokens_in": 842,
+    "tokens_out": 5481,
+    "error": null
+  },
+  {
+    "model": "cloudflare/qwen3.8-27b",
+    "ok": true,
+    "seconds": 84,
+    "finish_reason": "stop",
+    "tokens_in": 792,
+    "tokens_out": 3844,
+    "error": null
+  },
+  {
+    "model": "nvidia/mistral-large-4",
+    "ok": true,
+    "seconds": 882,
+    "finish_reason": "stop",
+    "tokens_in": 768,
+    "tokens_out": 8433,
+    "error": null
+  }
+]

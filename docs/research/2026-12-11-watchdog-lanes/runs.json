@@ -1,0 +1,46 @@
+[
+  {
+    "lane": "gemini-neon",
+    "label": "Gemini 4 Neon (high), Antigravity",
+    "ok": true,
+    "seconds": 669,
+    "exit": 0,
+    "tokens_in": 1624323,
+    "tokens_out": 33861,
+    "error": null,
+    "files_left_in_temp_folder": []
+  },
+  {
+    "lane": "deepseek",
+    "label": "DeepSeek V4.1 Flash (high), OpenCode",
+    "ok": true,
+    "seconds": 275,
+    "exit": 0,
+    "tokens_in": 222772,
+    "tokens_out": 26327,
+    "error": null,
+    "files_left_in_temp_folder": []
+  },
+  {
+    "lane": "codex",
+    "label": "GPT-6 Luna (high), Codex CLI, no user config",
+    "ok": true,
+    "seconds": 230,
+    "exit": 0,
+    "tokens_in": 1376611,
+    "tokens_out": 10521,
+    "error": null,
+    "files_left_in_temp_folder": []
+  },
+  {
+    "lane": "hy4",
+    "label": "Hy4 Flash (medium), OpenCode via RouteMe",
+    "ok": true,
+    "seconds": 180,
+    "exit": 0,
+    "tokens_in": 255804,
+    "tokens_out": 17694,
+    "error": null,
+    "files_left_in_temp_folder": []
+  }
+]
