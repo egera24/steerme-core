@@ -29,22 +29,34 @@
    *Rec:* one runner with a small worker pool (the agents are already subprocesses). The per-change lock from
    phase 1 stays.
    Answer: _open_
+4. **A re-plan while groups run in parallel** (2026-12-11, from phase 4 question 25 and the
+   [re-planning research](../research/2026-12-11-replanning.md)): when a re-plan is approved, groups still running on
+   the old plan version must stop if they're affected.
+   *Rec:* affected groups stop at their next task boundary; unaffected groups go on. Contract tests (phase 4
+   question 21) must pass before groups are allowed to run in parallel.
+   Answer: _open_
 
 ### Stage: Sage
 
-4. **What goes to AIMEMS after a merge:**
+5. **What goes to AIMEMS after a merge:**
    - a change summary (project-doc or log);
    - decisions with reasons;
    - lessons only when a park, retry or review finding taught something reusable.
 
    *Rec:* as listed, as **drafts** (the owner reviews them via `ai-memory review`), at most 3 notes per change.
    Answer: _open_
-5. **Who writes them:** `fast-cheap` from the store + `.steer/<id>/` files, with the vault's duplicate check?
+6. **Who writes them:** `fast-cheap` from the store + `.steer/<id>/` files, with the vault's duplicate check?
    *Rec:* yes. It searches first and revises an existing note instead of adding a near-duplicate.
    Answer: _open_
-6. **Tuning loop:** `steer learn` reads the metrics, flags the bottlenecks (e.g. "coder retries 2× on Python tests
+7. **Tuning loop:** `steer learn` reads the metrics, flags the bottlenecks (e.g. "coder retries 2× on Python tests
    with prompt v7"), and drafts a prompt or persona change as a branch/PR to steerme-core for the owner?
    *Rec:* yes, run on demand (e.g. weekly). It never changes prompts by itself.
+   Answer: _open_
+8. **Learning from re-plans** (2026-12-11, [re-planning research](../research/2026-12-11-replanning.md)): record each
+   re-plan's root cause, its level (phase 4 question 22), and whether the plan was wrong or the code drifted from a
+   correct plan. Feed this into later planning.
+   *Rec:* yes. `steer learn` reports the "plan wrong" vs "code drifted" counts. If most problems appear only at the
+   Assembler, move the checks earlier (more contracts, a check after each group).
    Answer: _open_
 
 ## Build steps (draft)
@@ -67,3 +79,5 @@ Auto-applying prompt changes.
 ## Log
 
 - 2026-12-08: drafted.
+- 2026-12-11: questions 4 and 8 (re-planning) added after the
+  [re-planning research](../research/2026-12-11-replanning.md); the Sage questions moved from 4–6 to 5–7.

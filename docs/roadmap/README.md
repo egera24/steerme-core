@@ -56,12 +56,21 @@ Start a fresh session in `steerme-core` and say **"start phase N"** or **"contin
    belongs to another phase is added to *that* phase's file.
 3. **Refines** (status → `ready`): rewrites *Build steps* into concrete tasks from the answers and shows them to
    the owner for approval.
-4. **Builds** (status → `building`): on branch `phase/<N>-<slug>` from `main`. Tests come first (fake agents and
+4. **Whiteboard session** (before building, every phase; owner, 2026-12-11). The owner says **"whiteboard phase
+   N"**. It always works on the one project whiteboard (link at the top), extending or changing it, never a new
+   drawing: each phase gets its own page there (the first page is the overview). The agent first shows, in plain
+   words: where the project stands (what earlier phases built and what works today), what this phase will build,
+   and the concept: approach, logic, workflow and pipeline. Then it goes through the points still open from phase 1 up to phase N, one at a time with its recommendation
+   first, plus any later-phase question that matters now. The owner asks back and may change things: a change to a
+   recorded decision is reopened and logged with a date. When a topic needs it, research on best practices and
+   modern professional standards runs here (the `research-lanes` skill). Answers go into the phase files and
+   `DECISIONS.md`, and the phase *Log* gets a dated "whiteboard held" line. Building starts only after that line.
+5. **Builds** (status → `building`): on branch `phase/<N>-<slug>` from `main`. Tests come first (fake agents and
    real git; the repo fixture is in `tests/conftest.py`), then the code. `uv run pytest` and `uv run ruff check .`
    stay green.
-5. **Proves** it with a real run on `agent-delivery-lab`, as the phase's *Done when* says, and records the result
+6. **Proves** it with a real run on `agent-delivery-lab`, as the phase's *Done when* says, and records the result
    in the phase *Log*.
-6. **Hands over** (status → `review`): commits and opens a PR only when the owner asks. An AI from a different
+7. **Hands over** (status → `review`): commits and opens a PR only when the owner asks. An AI from a different
    vendor reviews the PR in a fresh session, without the author's reasoning, and its findings go into the PR in plain
    words. This also applies to `fix/<slug>` PRs. The owner merges, and
    status → `done`. Durable lessons go to AIMEMS, and progress is logged in the vault plan

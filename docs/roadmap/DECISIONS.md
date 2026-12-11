@@ -58,6 +58,10 @@ change a decision, strike it through and add the new one below it with a date an
 - ~~10 PRs merged on PulseDeck by 2026-12-22, nothing new until then (v2 decision).~~ Dropped 2026-12-08: the owner
   chose to remove the runner that would deliver them. The 10-merged-PRs trial stays as the checkpoint after phase 5.
 - The rebuild has no deadline (2026-12-08, phase 0).
+- **A whiteboard session before building every phase** (2026-12-11, owner): where we are, what the phase builds,
+  the concept and pipeline; open points from phase 1 up to the phase, one at a time; the owner's own questions and
+  changes; research on best practices when a topic needs it. Only for steerme-core. Step 4 of the session protocol.
+  It always uses the existing project whiteboard, extended phase by phase, never a new drawing, with one page per phase after an overview page (owner, same day).
 
 ## Target pipeline (2026-12-08)
 
@@ -80,6 +84,29 @@ decides which of them run. (Written in block names on 2026-12-08; reworded to st
 - **One code module per stage**, on a shared engine, named after the stage: the stage id with underscores
   (`prompt_factory.py`, `devils_advocate.py`, `sage.py`). Shared code keeps plain names (`store.py`). File names in
   the phase files' draft build steps give way to this (2026-12-08, phase 1).
+- **The Guardian checks for drift** (2026-12-11, owner, after the
+  [orchestrator research](../research/2026-12-11-orchestrator.md)): when it reviews a task group, it also checks that
+  the work still matches the Charter's goal and scope, even when all tests pass. No separate AI call for it.
+- **No orchestrator agent, no Advisor persona, no second model that checks the plan** (2026-12-11, owner, after the
+  [orchestrator research](../research/2026-12-11-orchestrator.md) and the
+  [Advisor check](../research/2026-12-11-advisor-check.md)): the runner is the orchestrator. The owner still reads and
+  approves the plan; the council (phase 7) and the review of a re-plan (phase 4, question 23) are unaffected.
+- **A watchdog, as a script** (2026-12-11, owner): code watches a running agent call and stops it when it is stuck or
+  going in circles. The limit of at most 3 rounds per task stays as well. Accepted the same day after the four-lane
+  [watchdog research](../research/2026-12-11-watchdog.md): it reads the agent's live event stream. Clear loop signs (the same action
+  with the same result, the same test failing) get **one warning**, then a clean stop. A silent model, a command that runs
+  too long and the task limits stop the call without a warning. Waiting for a vendor or a sleeping PC doesn't count as
+  stuck. CPU, file growth and commits are only logged. Doubtful signs are logged, not stopped: this replaces "when in
+  doubt, stop early". After a stop: a "wip" commit on the group's own branch, park, one screen for the owner. Starting
+  numbers are in phase 4, question 29, and are tuned in the lab run.
+- **Every Forge task ends with a fixed result block** (2026-12-11, owner, same research): `status` (done / blocked),
+  `decided` (choices the plan didn't settle), `questions`, `left`. Only "blocked" parks the task; "done" is a claim the
+  runner checks. No "changed" field, because git knows it. The block replaces the handoff note.
+- **The Guardian sees the `decided` lines only in a second step** (2026-12-11, owner, same research): it reviews without
+  them first, then checks each line against the Charter and the plan. Nothing else the coder wrote reaches it. RULES.md #2
+  says so now.
+- **No AI answers a worker's question** (2026-12-11, owner): the worker checks the Charter and the plan itself; if they
+  don't answer it, it ends as "blocked" and the owner answers.
 
 ## Open points (2026-12-08)
 
@@ -132,6 +159,29 @@ decides which of them run. (Written in block names on 2026-12-08; reworded to st
   about 90–135k tokens each, cache included, are recorded so far). RULES.md #5 now says "rounds, tokens and
   wall-clock".
 - **View:** local SQLite, `steer stats`, and a small local dashboard.
+- **Prices as a history, no cost column** (2026-12-11, owner, whiteboard session): SteerMe fetches the prices of all
+  providers from [models.dev](https://github.com/anomalyco/models.dev) once a day, whenever the newest prices are
+  older than today (the PC isn't on all the time), and keeps them as a history with valid-from / valid-to dates
+  (SCD type 2), the provider stored on every row. If models.dev's format changes, the import stops, stores nothing
+  half-read and tells the owner, so it can be fixed. The `cost_usd` column on calls is dropped: cost can be worked
+  out any time from the tokens and the price valid that day. Built in phase 6, with a backfill from models.dev's
+  history (owner, same day).
+- **Who made and who served each call** (2026-12-11, owner): every call records the **lab** (the model maker:
+  Anthropic, OpenAI, DeepSeek, Meta …), the **provider** (who actually served it: Anthropic, OpenAI, OpenCode Go,
+  OpenRouter … and for RouteMe the real upstream behind it, not just "RouteMe") and a **fingerprint of the persona
+  file**, so a configuration change shows in the data. No separate route field: the provider covers it. How
+  RouteMe's upstream is read: open ([phase 6](phase-6-progress-page.md), question 8).
+- **The full record of every call is kept** (2026-12-11, owner): the prompt, every step and tool result, and the
+  answer, compressed and kept forever (no retention period): the tool's own stream, one gzip file per call outside
+  `steer.db`. Secrets are replaced by a one-way marker with a fingerprint (`steer secret check` tells which key it
+  was), recorded, logged and notified. Only what leaves the PC is encrypted (the off-PC backup); `steer.db` is not
+  ([phase 3](phase-3-initial-prompt-to-charter.md), question 20). This replaces "prompt and answer text are never
+  stored" from phase 1.
+- **Daily backup** (2026-12-11, owner): at the first `steer` command of the day, a safe copy of `steer.db` (last 7
+  kept locally) and one encrypted off-PC copy (database plus call records) in a Google Drive folder; not GitHub
+  ([phase 3](phase-3-initial-prompt-to-charter.md), question 17).
+- **One log, notifications later** (2026-12-11, owner): a SteerMe log with INFO / WARN / ERROR from phase 3; how the
+  owner is told, and what a secret leak triggers, in phase 6.
 - **Caveat:** time to first token and per-turn data need streaming output. Claude has it; Codex only partly. Some
   fields will be empty for some providers.
 
@@ -206,10 +256,22 @@ decides which of them run. (Written in block names on 2026-12-08; reworded to st
 
 ## Agent setup (2026-12-08, phase 2)
 
-- Agent calls keep the owner's full setup (instructions, plugins, skills, connected services). A trimmed setup would
-  have started at about 11,000 tokens instead of 45,000. Permissions still decide what an agent may use.
-- Kept after the [design-gaps research](../research/2026-12-10-design-gaps.md) (2026-12-11, phase 3, owner): judged
-  later on measured setup tokens (phase 6) and on what agents can reach (phase 9, question 5).
+- ~~Agent calls keep the owner's full setup (instructions, plugins, skills, connected services). A trimmed setup would
+  have started at about 11,000 tokens instead of 45,000. Permissions still decide what an agent may use.~~
+- ~~Kept after the [design-gaps research](../research/2026-12-10-design-gaps.md) (2026-12-11, phase 3, owner): judged
+  later on measured setup tokens (phase 6) and on what agents can reach (phase 9, question 5).~~
+- **Changed 2026-12-11 (owner, whiteboard session, after the six-lane
+  [agent-setup research](../research/2026-12-11-agent-setup.md)): every agent call starts clean.** None of the
+  owner's personal setup is loaded (global instructions, skills, plugins, hooks, MCP servers, auto memory). For each
+  stage + persona combination SteerMe defines what the agent gets: the stage's prompt (with the Prompt Factory's
+  notes), the role's permissions, the project's own short instruction file (`AGENTS.md` / `CLAUDE.md`, kept), and a
+  list of named extras (skills, MCP servers, plugins) that **starts empty**. An item is added to one combination
+  only during real use, when a stage shows a need, after a small replay (the same few past changes with and without
+  it) shows it helps; it is pinned to a version. The clean mode keeps the subscription login (Claude:
+  `--setting-sources project,local --strict-mcp-config --disable-slash-commands`, not `--bare`; Codex:
+  `--ignore-user-config`). Every call records what actually loaded. The full personal setup stays only as a
+  separate "personal" persona for comparison in replays, never in the pipeline. OpenCode and Antigravity isolation
+  is tested hands-on first ([phase 3](phase-3-initial-prompt-to-charter.md), question 27).
 
 ## Security (2026-12-08)
 
@@ -237,8 +299,9 @@ decides which of them run. (Written in block names on 2026-12-08; reworded to st
 - One database for all projects, at `~/.steer/steer.db` (2026-12-08, phase 1).
 - Tables: projects, changes, groups, tasks, calls, interventions, events. Plain `sqlite3`, schema version in
   `PRAGMA user_version` with small numbered migrations (2026-12-08, phase 1).
-- A `calls` row holds the columns listed in phase 1, question 3. Prompt and answer text are never stored, only the
-  prompt's hash (2026-12-08, phase 1).
+- A `calls` row holds the columns listed in phase 1, question 3. ~~Prompt and answer text are never stored, only the
+  prompt's hash (2026-12-08, phase 1).~~ Changed 2026-12-11 (owner): the full record of every call is kept,
+  compressed (see Metrics); `cost_usd` is dropped.
 - Change ids are a unique project key plus a per-project number (`LAB-12`), never reused and enforced by the database
   (2026-12-08, phase 1).
 

@@ -6,7 +6,7 @@ steerme-core is being rebuilt **phase by phase**. Before any work in this repo:
 2. Read [`docs/roadmap/DECISIONS.md`](docs/roadmap/DECISIONS.md): what the owner has already decided.
 3. Open the phase file the owner named ("start phase N" / "continue phase N") and follow the protocol:
    discuss its open questions one at a time (recommendation first) → record the answers → refine the build steps →
-   build on `phase/<N>-<slug>` with tests first → prove it with a lab run → log it.
+   hold the whiteboard session ("whiteboard phase N") → build on `phase/<N>-<slug>` with tests first → prove it with a lab run → log it.
 
 The owner is a non-coder. Explain in plain words and keep answers short.
 

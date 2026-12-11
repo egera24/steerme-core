@@ -22,6 +22,13 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
   finding needs evidence.
 - Caps park the task. Plan files live in `.steer/<id>/`.
 - The Planitarium council is phase 7; here there's a single planner.
+- The Guardian also checks each group for **drift from the Charter**, even when all tests pass (2026-12-11, owner, after
+  the [orchestrator research](../research/2026-12-11-orchestrator.md)): are we still building what was approved? It's
+  part of the group review, not a separate AI call.
+- No orchestrator agent, no Advisor, no second model that checks the plan (2026-12-11, owner).
+- A **watchdog script**, a fixed **result block** at the end of every Forge task, and a **second Guardian step** for the
+  coder's decisions (2026-12-11, owner, after the [watchdog research](../research/2026-12-11-watchdog.md)): questions 7, 8, 10, 29
+  and 30.
 
 ## Discuss first
 
@@ -39,6 +46,7 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
    may change one with a one-line reason and logs it, but never leaves an AC untested. If the planner finds an AC
    impossible, it proposes a Charter amendment instead of drifting. Tasks, test names and the Guardian's verdict all
    point to AC IDs (`AC-3: PASS / FAIL / UNVERIFIED` with evidence; any FAIL names a concrete failing case).
+   See also question 21 (assumptions and contracts in the plan).
    Answer: _open_
 2. **Hexagonal / ports & adapters:** how strongly?
    *Rec:* a planner and coder rule: "keep core logic free of I/O; put files, network, CLI and DB behind small
@@ -64,7 +72,8 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
    - its files list;
    - `_rules.md`;
    - the project AGENTS.md;
-   - the previous task's handoff note.
+   - the previous task's result block (it replaces the handoff note, question 8);
+   - where to find the full Charter and the plan, so the coder can look up an answer itself (question 30).
 
    *Rec:* as listed, written to `.steer/<id>/tasks/<task>.md`. No full Prompt Factory prompt or Agent Workshop history.
    From phase 3 (2026-12-10, [Prompt Factory research](../research/2026-12-10-prompt-factory.md)): drop the project
@@ -81,6 +90,8 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
    provider. Revisit if the metrics show heavy re-reading.
    *Decided in phase 2 (2026-12-08):* one session per task, resumed after a failed check. Still open here: does a
    review fix resume that session, and what counts as a "long wait"?
+   From question 29 (2026-12-11): after a loop the next call starts fresh with a short note; after a hang or an outage the
+   same session goes on.
    Answer: _open_
 7. **Loop per task:**
    - code → unit + smoke checks + test-guard → feedback;
@@ -88,11 +99,21 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
    - each task ends with a commit on the group branch (the runner commits unless the persona has the `git` role).
 
    *Rec:* as listed.
-   Answer: _open_
+   Answer (2026-12-11, owner, in part): at most 3 rounds, then park. The watchdog (question 29) works inside each call as
+   well. Still open: the rest of the list.
 8. **Handoff note:** what the coder writes at the end of each task: what changed, what's left, gotchas. Put it in
    `.steer/<id>/handoffs/<task>.md`.
    *Rec:* yes, ≤15 lines. It's the next task's context.
-   Answer: _open_
+   Answer (2026-12-11, owner): **a fixed result block replaces the note** ([watchdog research](../research/2026-12-11-watchdog.md)):
+   - `status`: `done` or `blocked`. "Done" is a claim: the runner still runs the checks. Only `blocked` parks the task.
+   - `decided`: choices the plan didn't settle, one line each, no reasoning to persuade; empty if none. Collected over all
+     rounds of the task.
+   - `questions`: see question 30. Questions on a `done` task are kept but stop nothing.
+   - `left`: what's left and what the next task must watch out for.
+
+   No `changed` field: the runner takes that from git. Use the tool's own fixed-format output where it has one (tried with
+   Claude; OpenCode still to be tested). A missing or broken block is asked for once in the same session, then the task
+   parks.
 
 ### Stage: Guardian
 
@@ -102,7 +123,12 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
 10. **Reviewer input:** Charter ACs + group plan + diff + `_rules.md` checklist. It doesn't see the coder's
     narrative or handoffs.
     *Rec:* as listed (RULES.md #2).
-    Answer: _open_
+    From the drift decision (2026-12-11): to see drift, it also needs the Charter's goal and scope (in and out), not
+    only the ACs. Open: a drift finding blocks like any other, or goes to the escalation ladder (question 22)?
+    Answer (2026-12-11, owner, in part): **two steps** ([watchdog research](../research/2026-12-11-watchdog.md)). First the review as
+    listed, without anything the coder wrote. Once its findings are saved, it gets the `decided` lines of the group's tasks
+    and checks each against the Charter and the plan. It may add findings, and withdraw one only with evidence from the
+    code. No lines, no second step. Still open: the drift question above.
 11. **Risk flags:** compute the "owner should read this" flags (sensitive paths, size, reviewer unsure / max
     rounds) here, store them, and show them in phase 5?
     *Rec:* yes. They're computed per group and rolled up per change.
@@ -115,6 +141,7 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
     Answer: _open_
 13. **Conflicts:** the builder gets one try to resolve them, then the change parks.
     *Rec:* as listed. Conflicts should be rare because groups own disjoint files.
+    See question 28: a conflict about meaning, not text, may become a re-plan instead of a park.
     Answer: _open_
 14. **Integration checks:**
     - all checks + end-to-end;
@@ -163,19 +190,135 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
     push-on-`main` hole above. It reopens "a `git` persona commits and pushes its own branch" (DECISIONS, phase 2)
     and needs phase 9 question 6 to take the login away from agents.
 
+### Across the stages: going back to the plan (re-planning)
+
+Added 2026-12-11 by the owner, from the [re-planning research](../research/2026-12-11-replanning.md) (a five-model
+council, then five research lanes). Today a plan that turns out wrong mid-change can only park the change. The owner's
+hypothesis was "review the whole integration plan after every plan and every structural issue, but keep the parts
+that already work". The research supports keeping finished work, but not a whole-plan review every time: "after
+every plan" repeats the plan approval, and most problems touch only one or two groups.
+
+21. **Assumptions and contracts in the plan** (extends question 1): the plan also lists
+    - the assumptions it depends on (`PA-1 …`), and the Charter assumptions (`A-n`) it relies on;
+    - the interfaces between task groups ("contracts": what one group provides and another uses), each with a
+      contract test that the providing group writes.
+
+    The result block names the assumptions its task relied on.
+    *Rec:* yes, for changes with 2 or more groups; skip contracts for one-group changes. Without this, the runner
+    can't tell which finished work a failed assumption affects. Separate files alone don't make groups independent.
+    Answer: _open_
+22. **Escalation ladder:** every problem found after the plan is approved gets a level:
+    - **L0** fix inside the task (Forge's rounds, as today);
+    - **L1** repair one group (its inputs, outputs and contracts stay the same);
+    - **L2** re-plan the integration (a shared interface, several groups, or the same root cause in 2 groups);
+    - **L3** amend the Charter (a criterion is impossible, untestable or must change);
+    - **L4** stop and re-charter.
+
+    Who decides the level: fixed rules first (a contract test fails, the same failure twice, a task needs a file
+    outside its group, a criterion has no feasible test, Guardian marks a finding as design-level). For unclear
+    cases, an AI from a different vendor than the builder proposes a level. It may only raise a level, never lower
+    one a rule set.
+    *Rec:* as listed. L0 and L1 run without you and are logged; you're asked from L2 up. You decide value, scope and
+    risk, never the technical level.
+    Answer: _open_
+23. **A re-plan is a delta:** the new plan version (`plan v2`) replaces `plan v1`, which is kept and marked
+    superseded, never edited. You see one screen in plain words: what broke and why, which criteria and groups are
+    affected, what stays, and 2–3 options with their cost.
+    *Rec:* a light repair (one model, delta only) for L1. The full Planitarium for L2 and up and for Charter changes,
+    with the council once phase 7 has it. The re-plan is reviewed by a different model from the original planner, so
+    it doesn't defend its own mistake.
+    Answer: _open_
+24. **Finished groups after a re-plan:** each gets a label:
+    - **keep:** outside the affected part, and still green on the new integration branch against the (amended)
+      criteria;
+    - **re-verify:** inside the affected part, or resting on a failed assumption; rerun its tests, contract tests
+      and Guardian;
+    - **rework:** conflicts with the new plan; its branch is the starting point;
+    - **discard:** wrong approach; its tests and notes are saved.
+
+    A Guardian approval from an older plan version counts as history, not as approval.
+    *Rec:* as listed. Discarding work you already approved needs your yes.
+    Answer: _open_
+25. **Plan version in the store:** calls, tasks and commits carry the plan version they ran under. When a re-plan is
+    approved, work still running on the old version is stopped at the next task boundary if it's affected; unaffected
+    groups go on.
+    *Rec:* yes, record the version now. Stopping running work matters from phase 8 (parallel groups), so note it
+    there too.
+    Answer: _open_
+26. **Limits on re-planning:**
+    - at most 2 re-plans per change;
+    - each needs a new root cause;
+    - only at task or group boundaries;
+    - a re-plan may never lower or drop a criterion to get out of a loop (that's an L3 for you).
+
+    When a limit is hit, the change parks with a one-page memo (what was tried, what's blocked, the options) and
+    offers re-charter as the next step.
+    *Rec:* as listed. The numbers are a starting point; the research found no evidence for exact values. Revisit
+    them with trial data.
+    Answer: _open_
+27. **Check after each group, even when nothing failed:** rerun the contract tests, check the plan's assumptions and
+    that every criterion still has a feasible test.
+    *Rec:* yes, automatic and cheap. It reaches you only if it finds something (then it's an L1–L3 event). The lanes
+    split on this: one called it wasted tokens on healthy runs, three recommend it.
+    Answer: _open_
+28. **Conflicts about meaning in the Assembler** (changes question 13): a merge conflict that is only text gets the
+    builder's one try, as today. A conflict where two groups changed the same thing in incompatible ways becomes an L2
+    re-plan instead of a park.
+    *Rec:* yes. Telling the two apart is the builder's first step; if unsure, treat it as L2.
+    Answer: _open_
+
+### Forge: watching a running call
+
+Added 2026-12-11 by the owner, from the [watchdog research](../research/2026-12-11-watchdog.md).
+
+29. **The watchdog:** a script that reads the agent's live event stream.
+
+    | Sign | Starting limit | What happens |
+    |---|---|---|
+    | Same action, same result, in a row | 3 times | Warn once; at the next repeat, stop |
+    | Same test fails, files unchanged | 3 times | Warn once; at the next repeat, stop |
+    | Same test fails despite edits | 5 times | Warn once; at the next repeat, stop |
+    | Model silent, no command running | 5 min | Stop |
+    | One command running | 10 min; the project's tests keep their own limit (15 min today) | Stop |
+    | Task limit on time or tokens | as set | Stop |
+    | Usage limit, outage, PC asleep | – | Clock pauses; if it lasts, park as "not the agent's fault" |
+    | Two actions alternating, files back to an earlier state, number of steps, no file change for 20 min, CPU, commits | – | Log only, judged after the lab run |
+
+    Claude's "still running" lines don't count as activity. After a trip:
+    - clean stop through the tool's own channel; if it isn't finished in 10 seconds, hard stop as today;
+    - once everything has ended: a "wip" commit on the group's own branch after a secret check, removed or squashed before
+      the Guardian looks;
+    - park, with one screen: what tripped, the last actions (secrets masked), what changed, and two choices: go on in the
+      same session (suggested after a hang or an outage) or start fresh with a short note (suggested after a loop).
+
+    Answer (2026-12-11, owner): as listed. The numbers are starting values; no study gives proven ones, so the lab run tunes
+    them.
+    Still open: how long a pause may last before it parks; how much extra a resume gets after a task limit was hit; whether
+    a watchdog stop counts as one of the 3 rounds; the time limits don't fit together yet (a builder call may take 45 min,
+    the lab project allows 30 per task, the default is 60).
+30. **A question in the middle of a task:**
+    Answer (2026-12-11, owner): the coder looks in the Charter and the plan first. If they don't settle it, it ends as
+    `blocked` and the owner answers; no other AI does. The prompt says that "blocked" is a good result, and when to use it:
+    only if the answer changes what users see, data, cost, risk or the Charter. Other choices go into `decided`. Each
+    question names the options and a recommended one. It doesn't count as a failed round.
+
 ## Build steps (draft)
 
 - Naming (2026-12-09, from phase 3): the existing prompts `planner.md`, `coder.md` and `reviewer.md` become
   `planitarium.md`, `forge.md` and `guardian.md`, and each stage's files carry its id. File names below give way to
   this.
 
-1. Prompts: `planner.md` (rewritten for groups + AC mapping), `coder.md` (task packet + handoff),
+1. Prompts: `planner.md` (rewritten for groups + AC mapping), `coder.md` (task packet + result block),
    `reviewer.md` (ACs + checklist).
 2. Tests: plan validation (AC coverage, file ownership); per-group loop with fake agents; review fix round; merge
    into integration; AC-coverage check; a conflict leading to park.
 3. `src/steerme/plan.py` and `src/steerme/build.py`, using `gates.py` (`verify`, `parse_review`, `Budget`). The
    round and review-round limits (`Caps.rounds`, `Caps.review_rounds`) were enforced by the loop removed in phase 0,
    so `build.py` must enforce them again, with tests (RULES #5).
+   Watchdog (question 29): `proc.py` hands out the events while the call runs and can send a message or a clean stop. Tried
+   on 2026-12-11: Claude with `--input-format stream-json`, OpenCode through its local server. That a
+   stopped Claude call keeps its session id and tokens is built in phase 3, step 5. Tests
+   with a fake agent: each sign trips, a healthy slow call doesn't, a warning comes once, nothing is lost on a stop.
 4. `.steer.yaml`: `checks` gets levels (`unit`, `smoke`, `e2e`).
 5. Lab run: a feature that needs 2 groups goes from an approved Charter to a green integration branch.
 
@@ -192,3 +335,9 @@ The PR (phase 5), parallel groups (phase 8), and the Planitarium council (phase 
 ## Log
 
 - 2026-12-08: drafted.
+- 2026-12-11: questions 21–28 (re-planning) added by the owner after the
+  [re-planning research](../research/2026-12-11-replanning.md); notes added to questions 1 and 13. Not discussed yet.
+- 2026-12-11: the owner decided that the Guardian checks for drift; note added to question 10.
+- 2026-12-11: the owner decided: no orchestrator, no Advisor, no second-model plan check; a watchdog script instead.
+- 2026-12-11: after the [watchdog research](../research/2026-12-11-watchdog.md) the owner accepted the watchdog's signs and
+  limits, the result block and the Guardian's second step: questions 7 and 10 in part, 8, 29 and 30.

@@ -265,15 +265,15 @@ packet:
 - the task text;
 - the affected files;
 - the rules;
-- the previous task's handoff note.
+- the previous task's result block (it replaces the handoff note, 2026-12-11).
 
 **Use cases:**
 - a one-task change (the whole plan is one group);
 - a multi-part feature (several groups, some in parallel);
-- long work spread over several sessions through handoff notes.
+- long work spread over several sessions through result blocks.
 
 **Decided:** task groups; parallel and sequential both possible (parallel built in phase 8); minimal-context
-packets and handoff files in `.steer/<change-id>/`.
+packets and result blocks in `.steer/<change-id>/`.
 **Open:** who splits, grouping rules, same session vs a fresh call per task. See
 [phase 4](roadmap/phase-4-planitarium-to-assembler.md).
 
@@ -290,9 +290,13 @@ the task with a reason, and it's never retried silently.
 - one branch per task group, cut from the change's integration branch;
 - unit + smoke tests run every round;
 - tests can't be weakened to pass;
-- anti-slop rules apply.
+- anti-slop rules apply;
+- at most 3 rounds per task, and a watchdog script that warns or stops an agent that is stuck or going in circles (owner,
+  2026-12-11);
+- every task ends with a fixed result block: status, decided, questions, left. A coder with a question it can't answer from
+  the Charter or the plan ends as "blocked", and the owner answers (owner, 2026-12-11).
 
-**Open:** the loop details and the handoff note. See [phase 4](roadmap/phase-4-planitarium-to-assembler.md).
+**Open:** the remaining loop details. See [phase 4](roadmap/phase-4-planitarium-to-assembler.md).
 
 ### Block 10: Review per branch · stage **Guardian**
 
@@ -301,7 +305,9 @@ needed by AI or human?"
 
 **Function:** an independent reviewer from a different vendor than the coder, with a fresh context. It checks the
 group's diff against the Charter criteria and the anti-slop rules. A blocking finding needs evidence, and blocking
-findings get one fix round. It also raises "the owner should read this" flags.
+findings get one fix round. It also checks that the group hasn't drifted from the Charter's goal and scope, even when
+all tests pass (owner, 2026-12-11), and raises "the owner should read this" flags. After its own review it gets the
+coder's list of decisions and checks them against the Charter and the plan (owner, 2026-12-11).
 
 **Decided:** AI reviews every change. The owner reads a diff only when it's flagged:
 - it touches sensitive paths (auth, secrets/config, migrations, CI, guard-protected files);
@@ -481,7 +487,7 @@ folders." On the workshop: "maybe a summary of that, or store the ideas in AIMEM
 
 **Decided:** working artifacts live in the project repo, committed with the change:
 - Initial Prompt, Triage, Prompt Factory, Agent Workshop, Devil's Advocate, Charter, Planitarium plan;
-- tasks and handoffs.
+- tasks and result blocks.
 
 Durable knowledge goes to AIMEMS after the merge: summaries, decisions and lessons.
 
@@ -501,7 +507,7 @@ Durable knowledge goes to AIMEMS after the merge: summaries, decisions and lesso
 | Brand-new project from scratch | `steer init <name>` creates the folder, a private GitHub repo, a starter `.steer.yaml` and a first commit; the first `steer new` then asks the stack as a real gap. CI template in phase 5, protected `main` in phase 9 | phase 3, 5, 9 |
 | Use another model or provider | Change the persona in `personas.yaml` or override it on the Initial Prompt; the metrics compare the result | phase 2 |
 | LLM council plan | Two planners on different vendors + a neutral judge | phase 7 |
-| Work over many sessions | Task groups + handoff notes + the local store keep the state | phase 4 |
+| Work over many sessions | Task groups + result blocks + the local store keep the state | phase 4 |
 | See progress and costs | Local DAG page + metrics dashboard + `steer stats` | phase 1, 6 |
 
 ## 6. Still open across the pipeline
@@ -509,4 +515,7 @@ Durable knowledge goes to AIMEMS after the merge: summaries, decisions and lesso
 - Money cost and subscription handling (deferred; raise in phase 6 with real token numbers).
 - Starting a change from a GitHub issue (`steer new --from-issue 12`): not now (owner, 2026-12-10); no phase yet.
 - Which further metrics are needed ("maybe we should discuss later what kind of metrics are needed").
+- **A backlog across all projects** (owner, 2026-12-11): one place for every project's todos, ideas and bugs,
+  maybe Jira-like. It would feed `steer new` and take Sage's follow-ups. No phase yet; raise it at the checkpoint
+  or in phase 6. Vault idea: `ideas/a-backlog-across-all-projects-todos-ideas-and-bugs-in-one-place.md`.
 - Every *Discuss first* question in the phase files.

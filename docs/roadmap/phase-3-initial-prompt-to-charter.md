@@ -294,12 +294,149 @@ Research for questions 9–12: [Charter](../research/2026-12-10-charter.md) (two
     Answer (2026-12-08, in phase 1): yes, one module per stage on a shared engine, each named after its stage
     (`sage.py`, not `learn.py`).
 
-## Build steps (refined and approved 2026-12-10)
+### Whiteboard additions (2026-12-11)
+
+Raised in the whiteboard session on phases 1–3. Each one changes what the engine records from the first stage, so
+it is settled before build step 1.
+
+17. **Backup of `steer.db`:** it is the only copy of SteerMe's memory, with no backup.
+    *Rec:* a safe daily copy with SQLite's own backup method (a plain file copy can catch it half-written) into
+    `~/.steer/backups`, the last 7 kept, plus one copy in a folder off this PC. Not on GitHub: a database file grows
+    git history with every copy, and it holds folder paths and notes.
+    Answer (2026-12-11, owner): yes. Daily at the first `steer` command of the day, SQLite's backup method, last 7
+    kept in `~/.steer/backups`; one encrypted copy of the database plus the call records (added, never removed) in
+    a **Google Drive** folder; a failed backup is an ERROR and notified. SteerMe only writes to a local folder that
+    Google Drive for desktop syncs: no Google login or key in SteerMe. Setup at build time: install Google Drive for
+    desktop (not on this PC on 2026-12-11) and set the folder with `steer config`; until then the off-PC copy is
+    skipped with a warning.
+18. **The `$` column on calls:** only Claude reports a dollar figure, so `cost_usd` is mostly empty, and on a
+    subscription it isn't money spent.
+    *Rec:* drop it. Tokens are the record; money is worked out later from a dated price history
+    ([phase 6](phase-6-progress-page.md), question 6). Reopens phase 1, question 3.
+    Answer (2026-12-11, owner): drop `cost_usd`; cost is worked out when needed from the price history, which is
+    fetched daily (all providers, SCD type 2, a format change stops the import and tells the owner). The fetch is
+    built in phase 6 (owner, same day): models.dev's history lets a backfill rebuild every missed day; what can't wait
+    (lab, provider, tokens on every call) is built here.
+19. **Who served each call** (owner, 2026-12-11): the same model can come from Anthropic, OpenRouter, OpenCode and
+    others. If quality drops after a switch, the data should show the switch. Today `calls` holds the tool and the
+    model name only.
+    *Rec:* from the first stage each call also records the model maker (vendor), who served it (Anthropic's API,
+    OpenAI, OpenCode Go, RouteMe), the route (direct or through RouteMe) and a fingerprint of the persona file, so a
+    configuration change shows in the data. What isn't recorded now can't be recovered later. RouteMe's own
+    upstream per call: [phase 6](phase-6-progress-page.md), question 8.
+    Answer (2026-12-11, owner): each call records the **lab** (model maker), the **provider** (who really served it;
+    for RouteMe the upstream behind it) and a **fingerprint of the persona file**. No route field. Note: one call
+    through OpenCode makes many requests to RouteMe, and RouteMe may serve them from different upstreams
+    (shuffle, fallback), so a RouteMe call can have more than one provider.
+20. **The full record of a call** (owner, 2026-12-11): "one call" is one start of an AI tool for one job. Inside it
+    the agent works in several turns (reads files, runs tools, thinks, answers); the `calls` row holds the totals and
+    the prompt's fingerprint. To trace back what happened, the prompt alone isn't enough. The adapters already
+    receive the whole step-by-step stream and keep only the usage. The usual standard (OpenTelemetry) keeps content
+    off by default and opt-in, because it can hold sensitive data.
+    *Rec:* keep each call's full transcript (the prompt, each step and tool result, the answer; thinking only as far
+    as the tool shows it), compressed, checked for secrets before saving, encrypted with a key Windows holds, kept 90
+    days; the `calls` row points to it. Reopens phase 1, question 3 ("no prompt text").
+    Answer, part 1 (2026-12-11, owner): yes, kept **forever**, compressed, no retention period. Still open: the
+    format and the encryption.
+    Answer, part 2 (2026-12-11, owner): the stream exactly as the tool sent it (no conversion; a common view across
+    tools is built when reading), one gzip file per call outside `steer.db` (e.g.
+    `~/.steer/records/LAB-12/<call id>.jsonl.gz`), the `calls` row holds its path and checksum. Secrets are never
+    just deleted (owner): each one is replaced by a marker that says a secret was there, what kind, and a short
+    keyed fingerprint (the same secret gets the same fingerprint everywhere, but it can't be read back or guessed),
+    e.g. `[SECRET masked: github-token #3f9a1c2e]`. Each finding is also recorded (call, kind, fingerprint, time),
+    logged as a warning and notified to the owner. What a leak should trigger (stop the change, rotate the key …):
+    later. The marker can't be turned back into the secret, on purpose (owner, same day): to learn which secret it
+    was, `steer secret check` takes a suspected key, computes its fingerprint, says where it was seen, and stores
+    nothing; a short how-to in the docs explains it.
+    Answer, part 3 (2026-12-11, owner): only what leaves the PC is encrypted. On the PC `steer.db`, the records and
+    the local daily copies stay unencrypted (the records compressed); the off-PC backup (database copy plus records)
+    is encrypted with a standard method before it's copied, the key kept by Windows (Credential Manager) and a
+    recovery key in the owner's password manager. `steer.db` itself is not encrypted (it holds no prompt text and no
+    secrets; encrypting SQLite needs a special build). To check when building: BitLocker is on for this PC.
+21. **Lining phase 2 up with question 19** (2026-12-11): a persona's `provider` field means the tool (claude, codex,
+    opencode), and `vendor` means the model maker. The `calls` and `sessions` tables copy `provider` as the tool.
+    *Rec:* rename `provider` to `tool` and `vendor` to `lab` in the persona files, the code and the store (one
+    migration), so "provider" means only who served the call. The provider comes from the tool and the model
+    (Claude → Anthropic, Codex → OpenAI, `opencode-go/…` → OpenCode Go, `routeme-…` → RouteMe's upstream). The
+    fingerprint is of the persona file that actually ran (the backup's own after a switch).
+    Answer, part 1 (2026-12-11, owner): yes, `provider` becomes `tool`. A tool is a program SteerMe starts through
+    its own adapter (the Claude, Codex, OpenCode and Antigravity CLIs; a new CLI later is a new tool). RouteMe is a
+    provider, not a tool. The provider is read from the model name's prefix (OpenCode's `provider/model`, e.g.
+    `opencode-go/…` vs `routeme-opencode/…` for the same model), and for RouteMe from the upstream it reports.
+    Answer, part 2 (2026-12-11, owner): yes, `vendor` becomes `lab` in the persona files and the code; the reviewer
+    rule reads "the reviewer's lab differs from the builder's".
+    Answer, part 3 (2026-12-11, owner): the fingerprint is of the persona that actually ran (the backup's own after a
+    switch) and covers only its settings (tool, model, effort, role, lab, backup), not the raw file text, so a comment
+    or spacing edit doesn't count as a change.
+22. **A log and notifications** (owner, 2026-12-11): many places should tell the owner something (a change stops for
+    them, a secret was masked, the price format changed, a backup failed). Nothing is planned for it yet.
+    *Rec:* in this phase, one log for all of SteerMe with levels (INFO, WARN, ERROR): a file in `~/.steer/logs/`,
+    one line per entry, rotated, never holding secrets; `steer log` shows it. *How* the owner is told (terminal,
+    a Windows notification, the progress page, the phone) and what each event should trigger, including a secret
+    leak: [phase 6](phase-6-progress-page.md), question 9.
+    Answer (2026-12-11, owner): yes, the log in this phase, how the owner is told in phase 6.
+23. **How a change moves forward** (whiteboard, 2026-12-11).
+    Answer (owner, as recommended): by itself until it needs the owner (a question, the Charter approval, or an
+    error that parks it). It then waits, saved in the store; `steer run <id>` resumes it from where it stopped, even
+    after a restart; `steer status` shows what waits. Each stop opens an intervention. A `--one-stage` option for
+    stepping through by hand may be added cheaply.
+24. **The Charter writer has a question and the owner is away** (whiteboard, 2026-12-11).
+    Answer (owner, as recommended): the question is asked in the terminal straight away; if the owner isn't there
+    (no answer within a set time, or the window is closed), the question is saved, the change stops with a WARN in
+    the log, and `steer status` shows it. `steer run <id>` asks it again; the owner answers and the writer finishes.
+    Same mechanism as question 23; the wait counts as an intervention.
+25. **Which feature and bug for the lab run** (whiteboard, 2026-12-11).
+    Answer (owner, as recommended): picked together just before build step 14 (the lab run); the agent suggests 2–3 candidates
+    of each type from `agent-delivery-lab` (a feature for an S or M Charter, a bug that can be reproduced).
+26. **Phase 3 ends with an approved Charter and no code** (whiteboard, 2026-12-11).
+    Answer (owner): yes; code comes in phase 4 (Forge) and reaches a PR in phase 5. The optional layers (Agent
+    Workshop, Devil's Advocate, Planitarium council, Spike) stay in phase 7 on purpose: Triage only records them here.
+27. **The agent's own setup** (owner, 2026-12-11; reopens phase 2, question 11 "keep the full setup"): with the full
+    personal setup, agents' behaviour depends on whatever is installed that day. The owner's hypothesis: SteerMe
+    defines what each agent uses; agents leave their own tools at home. Six-lane research:
+    [agent setup](../research/2026-12-11-agent-setup.md). All six lanes recommend a SteerMe-defined base, the
+    project's own instruction file kept, an explicit named allow-list per persona or stage, and a record of what
+    actually loaded on every call; `--setting-sources` rather than `--bare` (bare drops the subscription login).
+    OpenCode and Antigravity isolation is untested.
+    Answer (2026-12-11, owner): a fully clean agent on every call; for each stage + persona combination SteerMe
+    defines what it gets: prompt, permissions, the project's own short instruction file (kept), and named extras
+    that start as an empty list. Items are added during real use, one at a time, each after a small replay shows it
+    helps, and pinned. Clean mode that keeps the subscription login (not `--bare`). The full setup survives only as a
+    "personal" persona for replay comparisons. Every call records what loaded. See DECISIONS, "Agent setup".
+
+## Build steps (approved 2026-12-10; steps 1–4 added and all 14 approved 2026-12-11)
 
 Tests first in each step (fake agents, real git repo from `tests/conftest.py`); `uv run pytest` and
 `uv run ruff check .` stay green after each.
 
-1. **Shared stage engine** (`src/steerme/engine.py`): one shape for every stage: read files from `.steer/<id>/`,
+1. **Store and personas line-up** (questions 18, 19, 21; `store.py` migration 3, `personas.py`, `personas/*.yaml`,
+   adapters): drop `cost_usd`; `provider` becomes `tool` and `vendor` becomes `lab` in the persona files, the code
+   and the store; each call records `lab`, `provider` (read from the model name's prefix: Claude → Anthropic, Codex
+   → OpenAI, `opencode-go/…` → OpenCode Go, `routeme-…` → RouteMe until phase 6 reads its upstream) and the persona
+   fingerprint (the settings of the persona that ran). Tests: the migration keeps old rows, the reviewer rule works
+   on `lab`, a comment edit leaves the fingerprint unchanged, a backup switch records the backup's fingerprint.
+   Clean agents (question 27): each adapter starts its tool without the owner's personal setup (Claude
+   `--setting-sources project,local --strict-mcp-config --disable-slash-commands`, Codex `--ignore-user-config`;
+   OpenCode and Antigravity after a hands-on isolation test), keeps the project's instruction file, and adds the
+   named extras of the stage + persona combination (an empty list at first). Each call records what actually loaded
+   (tool version, tools, MCP servers, plugins, skills, instruction files) as a fingerprint, and fails if something
+   unexpected loads. A `personal` persona keeps the full setup, for replay comparisons only. Tests: a clean call
+   loads none of a planted user skill, hook or MCP server; the project file is still read; the loaded-setup
+   fingerprint changes when an extra is added.
+2. **One log** (question 22; `log.py`, `steer log`): INFO / WARN / ERROR, one line per entry in `~/.steer/logs/`,
+   rotated; secrets never written. Tests: levels, rotation, a planted secret never reaches the file.
+3. **Full call records and secret masking** (question 20; `records.py`, `secrets.py`, `steer secret check`): the
+   adapters keep the tool's own stream; secrets are replaced by a one-way marker with a keyed fingerprint (the key
+   kept by Windows), each finding is a row and a WARN; the record is saved as one gzip file per call under
+   `~/.steer/records/<id>/`, the `calls` row holds its path and checksum. `steer secret check` says where a
+   suspected key was seen and stores nothing; a short how-to in the docs. Tests: planted secrets of each kind are
+   masked, the same key gives the same fingerprint, a damaged file fails its checksum.
+4. **Daily backup** (question 17; `backup.py`): at the first `steer` command of the day, SQLite's backup method into
+   `~/.steer/backups` (7 kept); one encrypted copy of the database plus the records into the configured Google
+   Drive folder (key in Windows, recovery key with the owner). No folder set yet: the local copies run and a WARN
+   says the off-PC copy was skipped; a failure is an ERROR. Tests: a copy taken during a write is whole, the 8th
+   copy removes the oldest, the encrypted copy opens with the key and the recovery key.
+5. **Shared stage engine** (`src/steerme/engine.py`): one shape for every stage: read files from `.steer/<id>/`,
    do the job, write files, commit them on `steer/<id>`, report a result. It moves the change's stage and status in
    the store, records each agent call in `calls` (persona, tokens, prompt hash, prompt/template version), and parks
    the change on an error. Tests: stage order, a stage failing parks the change, a re-run picks up where it stopped.
@@ -310,42 +447,52 @@ Tests first in each step (fake agents, real git repo from `tests/conftest.py`); 
    Caps (DECISIONS, 2026-12-11): the engine enforces rounds, review rounds, minutes and a token cap per task;
    `Caps.usd` is replaced by a token field (config, `.steer.yaml` template); a call with no token figure counts as
    "unknown", never 0. Tests: each cap hit parks the task with its reason; an "unknown" call doesn't lift the
-   other caps. The token number is provisional; the lab run (step 10) records real totals to set it.
+   other caps. The token number is provisional; the lab run (step 14) records real totals to set it.
+   Stopped calls (added 2026-12-11, owner, moved here from phase 4): when a Claude call is stopped or times out, the
+   adapter reads the session id and the tokens from the events it did send, because the final event never comes. Input
+   and cache tokens are right that way; output tokens come out too low, so the call is marked "incomplete". Tests: a
+   Claude stream cut off before its end keeps its session id and tokens, the call counts towards the token cap, and the
+   session can be resumed.
    Permissions (DECISIONS, 2026-12-11): the stage table holds each stage's needed level; Initial Prompt, Triage,
    Prompt Factory and Charter are `read-only`, and the runner commits their files. Test: a read-only stage never
    gets a higher level, whatever the persona's role.
-2. **Change ids and the branch** (`store.py`, `worktree.py`): before taking a number, skip any whose `.steer/<id>/`
+   Moving forward (question 23): a change runs by itself until it needs the owner; `steer run <id>` resumes it from
+   where it stopped, `steer status` shows what waits. Test: a run stopped at each kind of stop resumes correctly.
+6. **Change ids and the branch** (`store.py`, `worktree.py`): before taking a number, skip any whose `.steer/<id>/`
    folder or `steer/<id>` branch (local or GitHub) exists (question 14). The worktree moves to the full id:
    branch `steer/<id>`, folder `~/.steer/wt/<id>`, created at `steer new` (question 13). `steer drop <id>` removes an
    early change's branch and worktree.
-3. **Initial Prompt** (`initial_prompt.py`, `templates/initial-prompt/{feature,bug,design-gap,maintenance,not-sure}.md`):
+7. **Initial Prompt** (`initial_prompt.py`, `templates/initial-prompt/{feature,bug,design-gap,maintenance,not-sure}.md`):
    `steer new [--type …] "<title>"` creates the id, branch and worktree, writes the type's template and opens the
    editor. On save, a check (no AI) makes sure the required fields are filled; empty fields are dropped before any
    agent sees them (question 2).
-4. **Triage** (`triage.py`, `prompts/triage.md`, `triage_rules.yaml`): the rules floor first (sensitive words and
+8. **Triage** (`triage.py`, `prompts/triage.md`, `triage_rules.yaml`): the rules floor first (sensitive words and
    paths, "not sure yet", unaddressed high-risk topics), then the `fast-cheap` model, which can only raise values.
    Writes `triage.json` with every field from question 4 and records which steps would run (phase 7 builds them).
    `steer triage <id> --set …` lets the owner switch steps or raise risk; lowering a rule value needs a reason, which
    is logged (question 5).
-5. **Knowledge-base recall** (`recall.py`): calls the ai-memory command line once per change, lets the `fast-cheap`
+9. **Knowledge-base recall** (`recall.py`): calls the ai-memory command line once per change, lets the `fast-cheap`
    model keep at most 3 of the top ~10 hits, logs the search in the metrics (question 7).
-6. **Prompt Factory** (`prompt_factory.py`, `prompts/prompt-factory.md`, versioned): builds `prompt-factory.md` as in
+10. **Prompt Factory** (`prompt_factory.py`, `prompts/prompt-factory.md`, versioned): builds `prompt-factory.md` as in
    question 6: the owner's words untouched, AI-made parts marked, a project map of pointers, candidate files, notes,
    past changes, the commit and template version. The fast path (clear + S + low risk) makes no model call. Then the
    AI-free path check, which may raise risk or size. Automatic checks (question 8): owner text unchanged, every
    AI-made line marked, every cited path exists, within 4k/6k tokens.
-7. **Charter** (`charter.py`, `prompts/charter.md`, `charter_check.py`): `deep-planner` writes `charter.md` from
+11. **Charter** (`charter.py`, `prompts/charter.md`, `charter_check.py`): `deep-planner` writes `charter.md` from
    `prompt-factory.md` (question 9 format). If it reports a real gap, the runner asks the owner in the terminal, one
-   question at a time, and the writer finishes (question 10). The format check (IDs, test-level and source tags,
+   question at a time, and the writer finishes (question 10). If the owner isn't there, the question is saved, the
+   change stops with a WARN and `steer run <id>` asks it again (question 24). The format check (IDs, test-level and source tags,
    sections, length for the size) runs before the owner sees it; one retry on failure.
-8. **Approve / reject** (`cli.py`): `steer show <id>` (Charter + the 4-point checklist), `steer approve <id>`
+12. **Approve / reject** (`cli.py`): `steer show <id>` (Charter + the 4-point checklist), `steer approve <id>`
    (freeze: status, time, hash, commit), `steer reject <id> "note"` (targeted edit, AC IDs kept, revision-log line,
    "what changed" first; one-at-a-time questions after 2 rejections). Each is an intervention with its wait time
    (question 12). Written so phase 4 can reuse them for the plan.
-9. **New project** (`steer init <name>`): folder, private GitHub repo, starter `.steer.yaml`, first commit on `main`,
+13. **New project** (`steer init <name>`): folder, private GitHub repo, starter `.steer.yaml`, first commit on `main`,
    project registered in the store (question 15). No CI template and no branch protection here (phases 5 and 9).
-10. **Lab run** on `agent-delivery-lab`: one feature and one bug from `steer new` to an approved Charter, with at
-    least one rejection round; plus a `steer init` dry run on a throwaway repo. Results go in the Log.
+14. **Lab run** on `agent-delivery-lab`: one feature and one bug from `steer new` to an approved Charter, with at
+    least one rejection round; plus a `steer init` dry run on a throwaway repo. Also checks: every call has lab,
+    provider and fingerprint, each call has a readable record, one backup ran. Feature and bug picked together just
+    before (question 25). Results go in the Log.
 
 ## Done when
 
@@ -422,3 +569,28 @@ Agent Workshop and Devil's Advocate (phase 7, recorded by Triage only); the Spik
 - 2026-12-11: turned on: push protection + secret scanning on `steerme-core`, `main` protection on
   `agent-delivery-lab` (phase 9 question 1). All design-gap items settled. Next: build step 1 (own stage engine),
   tests first.
+- 2026-12-11: whiteboard session on phases 1–3 (owner): one page per phase on the project whiteboard; questions
+  17–20 added (database backup, the `$` column, who served each call, the full record of a call). Still open there:
+  the four points on the Phase 3 page. Price history and RouteMe's upstream went to phase 6 (questions 6 and 8).
+- 2026-12-11: questions 18 and 19 answered, 20 in part (owner); recorded in DECISIONS.
+- 2026-12-11: question 21 answered (owner): `provider` → `tool`, `vendor` → `lab`, fingerprint of the settings of
+  the persona that ran.
+- 2026-12-11: question 20 part 2 answered (format, secret markers); question 22 added (log and notifications).
+- 2026-12-11: question 20 answered in full (format, secret markers, encryption of what leaves the PC only).
+- 2026-12-11: build steps 1–4 added from the whiteboard (store line-up, log, call records, backup); old steps
+  renumbered 5–14. Approved by the owner the same day. The whiteboard session continues with the owner's phase 2
+  questions.
+- 2026-12-11: question 27 added (the agent's own setup), six-lane research done; waiting for the owner.
+- 2026-12-11: question 27 answered (owner): clean agents, per stage + persona extras starting empty; build step 1
+  extended to match.
+- 2026-12-11: **whiteboard session paused** by the owner, to continue in a new session. Settled today: all open
+  points of phases 1–3 (questions 17–27, phase 6 questions 6, 8, 9), the 14 build steps (approved), clean agents
+  (question 27). Next session: (1) the owner's further questions on phase 2; (2) then the dated "whiteboard held"
+  line here; (3) then build step 1. Board: one page per phase (Phase 2 page has the persona internals and tool
+  rules). Research: `docs/research/2026-12-11-agent-setup.md`. Nothing committed yet: all of today's doc changes
+  are in the working tree of `phase/3-initial-prompt-to-charter`.
+- 2026-12-11: the owner added one fix to build step 5: a stopped or timed-out Claude call keeps its session id and
+  tokens (found in the [watchdog research](../research/2026-12-11-watchdog.md)). The resume point above is unchanged.
+- 2026-12-11: all doc changes and research of the day committed on `phase/3-initial-prompt-to-charter`, not pushed. The
+  orchestrator and Advisor topic is closed (DECISIONS, "Target pipeline"). Next session starts with the owner's phase 2
+  questions, then the "whiteboard held" line, then build step 1.

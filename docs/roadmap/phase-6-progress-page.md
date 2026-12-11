@@ -51,11 +51,51 @@
    Answer: _open_
 6. **Money cost:** the deferred question. Add a list-price "equivalent $" column now, or keep tokens only?
    *Rec:* ask the owner again with the trial's real token numbers in front of them.
-   Answer: _open_
+   Owner's direction (2026-12-11, whiteboard): a price list kept up to date and stored as a history (SCD type 2),
+   so the token use of any day can be priced for analytics; the prices of all providers are stored; it's fetched
+   daily, triggered when the newest price data is older than today (the PC isn't on all the time); where a
+   provider's price is missing, the model maker's own price is the baseline.
+   Checked 2026-12-11: [models.dev](https://github.com/anomalyco/models.dev) (open source, MIT, started 2025-06-04,
+   many changes a day) holds input, output, cache read and cache write (5 min / 1 h) prices per provider and model,
+   and a `base_model` that links the same model across providers. Public JSON at `https://models.dev/api.json`.
+   Every price file is in git, so the history back to each model's addition can be rebuilt (the file format changed
+   to "schema 2" in October 2026). LiteLLM keeps a similar map; OpenRouter's API has cache prices too. On a
+   subscription a price means "what the API would have cost", not money spent.
+   *Rec (2026-12-11):* a `prices` table with valid-from / valid-to per provider and model; a fetch at the start of
+   any `steer` command when the newest fetch is older than today (a failed fetch never blocks work); a one-off
+   backfill from models.dev's git history; cost worked out when shown, never stored on the call. Needs phase 3,
+   question 19 (who served each call).
+   Answer (2026-12-11, owner): daily fetch of all providers into a price history (SCD type 2), provider on each row;
+   a format change stops the import and tells the owner; no cost column, cost worked out when needed. Built here, in
+   phase 6 (owner, same day), with a one-off backfill from models.dev's git history for the days before.
 7. **Persona builder** (the owner's idea, 2026-12-08): create and edit personas in the UI. It writes files, so it goes
    beyond the read-only page.
    *Rec:* after the read-only page, as its own step: a form with fixed choices that writes one persona file and runs
    the same checks as loading. Personas made there live in `~/.steer/personas/`, not in the steerme-core repo.
+   Answer: _open_
+8. **RouteMe's upstream for a call** (2026-12-11): a call through RouteMe goes OpenCode → RouteMe (LiteLLM) → one of
+   several upstreams, with fallbacks. RouteMe's spend log knows which upstream served each request (prompts aren't
+   stored there); SteerMe doesn't see it.
+   *Rec:* check hands-on whether each call can carry a tag that RouteMe logs (LiteLLM request tags or metadata, set
+   through OpenCode's settings), so SteerMe can look the upstream up after the call. A RouteMe setting change is
+   likely.
+   Checked 2026-12-11 (RouteMe source and LiteLLM docs, not yet tried hands-on):
+   - RouteMe gives every model a deployment id (`<provider>/<model>`, e.g. `nvidia/laguna-xs-2.1`) in LiteLLM's
+     `model_info`, with the upstream's real model name and address. Routes (`council`, `agent-lite`, …) are pools
+     with fallbacks.
+   - LiteLLM answers each request with `x-litellm-model-id` (the deployment), `x-litellm-model-api-base` (the host)
+     and `x-litellm-call-id`, and stores tags sent in an `x-litellm-tags` header in its spend log (`request_tags`),
+     next to tokens, time and status. Prompts aren't stored (`store_prompts_in_spend_logs: false`).
+   - OpenCode can't pass those reply headers on, but its provider settings take headers with `{env:…}` values
+     (RouteMe already sets its key that way). So RouteMe's OpenCode settings could send
+     `x-litellm-tags: {env:STEER_CALL}`, SteerMe sets that per call, and afterwards reads the spend-log rows with
+     that tag: each request's deployment, host, tokens and any fallback.
+   - Still to try: that the tag reaches the spend log through OpenCode, and which RouteMe key may read the spend log.
+   Answer: _open_
+9. **How the owner is notified** (owner, 2026-12-11): the log from [phase 3](phase-3-initial-prompt-to-charter.md)
+   (question 22) records INFO / WARN / ERROR; this question decides which events reach the owner and how
+   (terminal, Windows notification, the page, the phone), and what a secret leak should trigger (stop the change,
+   a reminder to rotate the key …).
    Answer: _open_
 
 ## Build steps (draft)
@@ -77,3 +117,4 @@ Editing anything from the UI.
 ## Log
 
 - 2026-12-08: drafted.
+- 2026-12-11: question 6 got the owner's direction (price history) and facts; question 8 added (RouteMe's upstream).
