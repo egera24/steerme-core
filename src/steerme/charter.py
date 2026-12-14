@@ -147,8 +147,8 @@ def _ask_pending(ctx: Context, state: dict) -> Wait | None:
             return Wait(f"split? the answer must be yes or no, not '{given[:20]}'", "answer")
         split["accepted"] = given.lower() in ("yes", "y")
         _save(ctx, state, "split " + ("agreed" if split["accepted"] else "declined"))
-        if split["accepted"]:
-            _split_off(ctx, state)
+    if split and split["accepted"]:
+        _split_off(ctx, state)  # also on a later run: it makes only the parts that are not made yet
     return None
 
 
@@ -166,7 +166,7 @@ def _split_text(state: dict) -> str:
     if not split["accepted"]:
         return "The owner declined a split. Write one Charter for everything, and do not propose a split again."
     later = "\n".join(f"- {new}: {part['title']} — {part['summary']}"
-                      for new, part in zip(split["created"], split["parts"][1:], strict=False))
+                      for new, part in zip(split["created"], split["parts"][1:], strict=True))
     return (f"The owner agreed to a split. This change keeps part 1, {split['parts'][0]['title']}, and only that. "
             f"These parts are now changes of their own; name each, with its id, in Out of scope, with the source "
             f"(you):\n{later}")

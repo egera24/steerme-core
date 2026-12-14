@@ -206,6 +206,31 @@ def test_the_record_of_an_approval_cannot_be_edited_either(world, monkeypatch):
     assert "charter-approval.json was saved by someone other" in freeze.problem(world.folder, world.id, "charter")
 
 
+@pytest.mark.parametrize("commit", [False, True])
+def test_taking_the_approval_record_away_is_noticed(world, monkeypatch, commit):
+    first_draft(world, monkeypatch)
+    approval.approve(world.db, world.id, world.folder)
+    sh(world.folder, "git", "rm", "-q", f".steer/{world.id}/charter-approval.json")
+    if commit:
+        sh(world.folder, "git", "-c", "user.name=owner", "-c", "user.email=owner@x", "commit", "-m", "gone")
+    else:
+        sh(world.folder, "git", "reset", "-q")  # deleted in the folder, not saved
+    assert freeze.problem(world.folder, world.id, "charter")
+    for call in (lambda: approval.show(world.db, world.id, world.folder),
+                 lambda: approval.reject(world.db, world.id, world.folder, "no")):
+        with pytest.raises(ValueError, match="stops here"):
+            call()
+
+
+def test_a_charter_that_says_approved_without_a_record_is_not_trusted(world, monkeypatch):
+    first_draft(world, monkeypatch)
+    path = world.folder / ".steer" / world.id / "charter.md"
+    path.write_text(path.read_text(encoding="utf-8").replace("draft v1", "approved (v1)"), encoding="utf-8")
+    sh(world.folder, "git", "add", ".")
+    sh(world.folder, "git", "-c", "user.name=SteerMe", "-c", "user.email=steerme@localhost", "commit", "-m", "x")
+    assert "approval record" in freeze.problem(world.folder, world.id, "charter")
+
+
 # --- steer reject: a targeted edit ------------------------------------------------------------------------------------
 
 def test_a_rejection_needs_a_note_and_a_note_with_a_secret_is_refused(world, monkeypatch):

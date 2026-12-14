@@ -13,7 +13,19 @@ from conftest import sh
 from samples import SECRETS
 from test_prompt_factory import FORM, fake_agent, good, reply
 
-from steerme import charter, charter_check, config, engine, initial_prompt, log, personas, prompt_factory, recall, store
+from steerme import (
+    charter,
+    charter_check,
+    config,
+    engine,
+    initial_prompt,
+    log,
+    personas,
+    prompt_factory,
+    recall,
+    store,
+    worktree,
+)
 from steerme.adapters import CallResult
 from steerme.worktree import git
 
@@ -383,6 +395,33 @@ def test_a_split_is_made_once_even_when_the_window_is_closed_afterwards(world, m
     answers(monkeypatch, "Whole numbers.")
     world.run()
     assert len(store.list_changes(world.db, None)) == 2 and world.kind() == "approval"
+
+
+def test_a_split_that_could_not_be_made_is_made_when_the_change_runs_again(world, monkeypatch):
+    answers(monkeypatch, "yes")
+    seen = fake_agent(monkeypatch, reply(good()), split("subtract", "multiply"), charter_reply())
+    real = worktree.taken_numbers
+
+    def unreachable(*args, **kwargs):
+        raise ValueError("cannot reach origin, so I cannot tell which ids are free")
+
+    monkeypatch.setattr(worktree, "taken_numbers", unreachable)
+    report = world.run()
+    assert report.status == "parked" and len(store.list_changes(world.db, None)) == 1  # "yes" kept, no part made
+    assert world.questions()["split"]["accepted"] is True and world.questions()["split"]["created"] == []
+    monkeypatch.setattr(worktree, "taken_numbers", real)
+    world.run()
+    assert {c["id"] for c in store.list_changes(world.db, None)} == {"LAB-1", "LAB-2"}
+    assert world.questions()["split"]["created"] == ["LAB-2"] and "LAB-2" in seen[2]["prompt"]
+    assert world.state() == ("charter", "human-checkpoint")
+
+
+def test_the_writer_is_never_told_of_parts_that_were_not_made():
+    state = {"split": {"accepted": True, "created": ["LAB-2"],
+                       "parts": [{"title": "a", "summary": "s"}, {"title": "b", "summary": "s"},
+                                 {"title": "c", "summary": "s"}]}}
+    with pytest.raises(ValueError):
+        charter._split_text(state)
 
 
 def test_a_split_that_is_not_a_split_is_sent_back(world, monkeypatch):

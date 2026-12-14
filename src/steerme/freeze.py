@@ -20,6 +20,7 @@ from steerme.worktree import git
 AUTHOR = ("SteerMe", "steerme@localhost")  # the only name SteerMe's own commits carry
 _STATUS = re.compile(r"^\*\*Status:\*\* .*$", re.MULTILINE)
 _DRAFT = re.compile(r"\*\*Status:\*\* draft v(\d+)")
+_APPROVED = re.compile(r"\*\*Status:\*\* approved")
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,9 @@ def problem(folder: Path, change_id: str, stage: str) -> str | None:
                 return (f"{Path(name).name} was saved by someone other than SteerMe ({who or 'nobody'}). "
                         f"{_cap(subject.what)} changes only through steer reject with a note")
     record = read_record(folder, change_id, stage)
+    if record is None and _APPROVED.search((folder / names[0]).read_text(encoding="utf-8")):
+        return (f"{subject.file} says it is approved, but its approval record {subject.record} is gone, so nobody can "
+                f"tell what was approved")
     if record and digest((folder / names[0]).read_text(encoding="utf-8")) != record["sha256"]:
         return f"{subject.file} was changed after you approved it, so it is no longer what you approved"
     return None
