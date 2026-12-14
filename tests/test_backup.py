@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import sqlite3
 import sys
 import threading
@@ -180,7 +181,7 @@ def test_a_missing_drive_is_an_error_and_it_tries_again_at_the_next_command(db, 
     assert local(steer_home)  # the local copy does not depend on it
     assert not gone.parent.exists()  # no stray folder made in its place
     settings.put("backup_folder", str(drive))
-    assert not any("ERROR" in line for line in backup.run_if_due(db))
+    assert all("recovery key" in line for line in backup.run_if_due(db))  # only the news of the new key
     assert (drive / "steer.db.enc").is_file()
 
 
@@ -266,7 +267,8 @@ def test_a_restore_on_a_new_pc_runs_before_any_backup(db, steer_home, drive, day
     monkeypatch.setattr(sys, "stdin", io.StringIO(recovery))
     cli.main(["backup", "restore", str(tmp_path / "new-pc")])
     assert (tmp_path / "new-pc" / "steer.db").is_file()
-    assert (drive / "steer.db.enc").read_bytes() == before and keys.read("backup") is None
+    assert (drive / "steer.db.enc").read_bytes() == before
+    assert keys.read("backup") == backup.parse_recovery_key(recovery)  # this PC now has the key too
 
 
 def test_the_copy_in_the_drive_is_the_database_as_it_is_when_it_goes_up(db, steer_home, day, tmp_path):
@@ -280,3 +282,19 @@ def test_the_copy_in_the_drive_is_the_database_as_it_is_when_it_goes_up(db, stee
     (tmp_path / "sent.db").write_bytes(sent)
     titles = [r[0] for r in sqlite3.connect(tmp_path / "sent.db").execute("SELECT title FROM changes")]
     assert "made after the morning copy" in titles
+
+
+def test_the_same_problem_is_kept_once_in_the_state_file(db, steer_home, drive, day):
+    settings.put("backup_folder", str(drive.parent.parent / "not-mounted" / "SteerMe Backup"))
+    for _ in range(3):
+        backup.run_if_due(db)
+    state = json.loads((steer_home / "backups" / "state.json").read_text(encoding="utf-8"))
+    assert len(state["logged"]["texts"]) == 1
+
+
+def test_backup_key_on_a_new_pc_does_not_make_a_second_key(db, steer_home, drive, day, stored_keys):
+    backup.run_if_due(db)
+    stored_keys.clear()
+    with pytest.raises(SystemExit, match="restore"):
+        cli.main(["backup", "key"])
+    assert keys.read("backup") is None

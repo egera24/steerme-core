@@ -344,13 +344,14 @@ def run(db: sqlite3.Connection, change_id: str, *, folder: Path, project: Projec
                 if isinstance(result, Done) and missing:
                     raise Parked(f"{name} finished without writing {', '.join(missing)}")
             except Parked as exc:
+                _say(ctx)
                 return _park(db, ctx, str(exc))
             except Exception as exc:  # the message may hold anything, so the log gets the kind and the place only
+                _say(ctx)
                 place = traceback.extract_tb(exc.__traceback__)[-1]
                 return _park(db, ctx, f"{name} crashed: {type(exc).__name__} at {Path(place.filename).name}:"
                                       f"{place.lineno}")
-            for line in ctx.warnings:
-                print(f"warning: {line}", file=sys.stderr)
+            _say(ctx)
             if isinstance(result, Back):
                 _commit(ctx, f"{change_id}: {name} goes back to {result.stage}")
                 move(db, change_id, stage=result.stage, status="running", note=result.reason)
@@ -378,6 +379,12 @@ def run(db: sqlite3.Connection, change_id: str, *, folder: Path, project: Projec
                 return Report(change_id, name, "queued", f"{name} is done and no stage follows it")
             move(db, change_id, stage=nxt, status="running", note=f"after {name}")
             ran = name
+
+
+def _say(ctx: Context) -> None:
+    """What the stage noticed on the way (a backup was used, a secret was masked), also when it then stops."""
+    for line in ctx.warnings:
+        print(f"warning: {line}", file=sys.stderr)
 
 
 def _begin(db: sqlite3.Connection, change_id: str) -> bool:

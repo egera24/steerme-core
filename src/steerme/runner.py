@@ -50,7 +50,11 @@ def call(team: Team, persona: Persona, need: str, prompt: str, cwd: Path, sessio
             outcome.warnings.append(f"fix the model name in personas/{persona.name}.yaml")
         if session:
             outcome.warnings.append("the backup does not know the earlier conversation")
-        outcome.attempts.append(attempt(backup, None, None))
+        try:
+            outcome.attempts.append(attempt(backup, None, None))
+        except ValueError as exc:  # SteerMe refused to start the backup; the first attempt is still recorded
+            outcome.park = f"{persona.name}: {first.error}; {backup.name} could not start: {exc}"
+            return outcome
         if not outcome.result.ok:
             outcome.park = f"{persona.name}: {first.error}; {backup.name}: {outcome.result.error}"
     elif first.error in NEEDS_OWNER:

@@ -75,3 +75,18 @@ def test_the_backup_does_not_resume_the_first_tool_s_session(monkeypatch):
     done = call(session="s1")
     assert seen == [("builder", "s1"), ("backup-sonnet", None)]
     assert any("earlier conversation" in w for w in done.warnings)
+
+
+def test_a_backup_that_cannot_start_does_not_lose_the_first_attempt(monkeypatch):
+    calls = []
+
+    def run(persona, access, prompt, cwd, session=None, previous=None, extras=()):
+        calls.append(persona.name)
+        if len(calls) == 2:
+            raise ValueError("this prompt is too long for Antigravity")
+        return bad("quota")
+
+    monkeypatch.setattr(adapters, "run", run)
+    done = call()
+    assert len(done.attempts) == 1 and done.result.error == "quota"
+    assert "too long" in done.park and TEAM.get("builder").fallback in done.park

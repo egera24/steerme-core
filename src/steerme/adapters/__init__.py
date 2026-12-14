@@ -12,6 +12,7 @@ from steerme.adapters import antigravity, base, claude, codex, opencode
 from steerme.adapters.base import CallResult
 
 _ADAPTERS = {"claude": claude, "codex": codex, "opencode": opencode, "antigravity": antigravity}
+PROMPT_LIMIT = 30_000  # characters, the same for every tool
 # How a tool says that the chosen model has no such effort level.
 _NO_EFFORT = ("variant unavailable", "--effort is not supported")
 
@@ -23,6 +24,9 @@ def run(persona, access: str, prompt: str, cwd: Path, session: str | None = None
 
     Raises ValueError, before anything starts, when the tool must not be used this way.
     """
+    if len(prompt) > PROMPT_LIMIT:  # question 28: long material goes as a file, for every tool
+        raise ValueError(f"this prompt is {len(prompt):,} characters, and the limit for every tool is "
+                         f"{PROMPT_LIMIT:,}; put the long part in a file")
     adapter = _ADAPTERS[persona.tool]
     previous = None if session is None else previous or {}
     result = _once(adapter, persona, access, prompt, cwd, session, previous, extras)

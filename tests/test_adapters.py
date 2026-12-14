@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from steerme import adapters
+from steerme import adapters, personas
 from steerme.adapters import antigravity, base, claude, codex, opencode
 from steerme.personas import Persona
 
@@ -421,3 +421,10 @@ print(json.dumps({"type": "text", "sessionID": "s", "part": {"type": "text", "te
     r = adapters.run(persona("opencode"), "read-only", "p", tmp_path)
     assert r.ok and r.text == "ok" and r.effort_ignored
     assert "Variant unavailable" in r.raw and '"text": "ok"' in r.raw  # the record holds both starts
+
+
+@pytest.mark.parametrize("name", ["builder", "careful-reviewer", "deep-planner"])
+def test_a_prompt_over_the_limit_is_refused_for_every_tool(name):
+    team = personas.load(Path(__file__).resolve().parents[1] / "personas")
+    with pytest.raises(ValueError, match="30,000"):
+        adapters.run(team.get(name), "read-only", "x" * 30_001, Path("."))

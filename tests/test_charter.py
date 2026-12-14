@@ -424,6 +424,16 @@ def test_the_writer_is_never_told_of_parts_that_were_not_made():
         charter._split_text(state)
 
 
+def test_a_split_answer_that_holds_a_secret_is_not_kept(world, monkeypatch):
+    secret = SECRETS["github-token"]
+    answers(monkeypatch, f"yes {secret}")
+    fake_agent(monkeypatch, reply(good()), split("subtract", "multiply"))
+    report = world.run()
+    kept = report.message + "".join(str(tuple(r)) for r in world.db.execute("SELECT note FROM interventions"))
+    assert report.status == "human-checkpoint" and "secret" in report.message and secret not in kept
+    assert world.questions()["split"]["accepted"] is None and len(store.list_changes(world.db, None)) == 1
+
+
 def test_a_split_that_is_not_a_split_is_sent_back(world, monkeypatch):
     seen = fake_agent(monkeypatch, reply(good()), split("only one"), charter_reply())
     world.run()

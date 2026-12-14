@@ -85,6 +85,15 @@ def log_text() -> str:
 
 # --- the table -------------------------------------------------------------------------------------------------
 
+def test_warnings_are_shown_also_when_the_stage_parks(world, capsys):
+    def run(ctx):
+        ctx.warnings.append("the backup was used")
+        raise gates.Parked("this needs you")
+
+    report = world.run({"initial-prompt": Stage("initial-prompt", run)})
+    assert report.status == "parked" and "the backup was used" in capsys.readouterr().err
+
+
 def test_every_stage_has_a_level_and_the_first_three_only_read():
     assert set(engine.NEEDS) == set(store.STAGES) and set(engine.NEEDS.values()) <= set(personas.ROLES)
     assert all(engine.NEEDS[s] == "read-only" for s in ("initial-prompt", "prompt-factory", "charter"))

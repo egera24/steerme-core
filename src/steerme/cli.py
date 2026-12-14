@@ -188,7 +188,11 @@ def _config(db: sqlite3.Connection, args: argparse.Namespace) -> None:
 
 
 def _backup_key(db: sqlite3.Connection, args: argparse.Namespace) -> None:
-    print(backup.recovery_key(keys.get_or_make("backup")))
+    key, folder = keys.read("backup"), settings.get("backup_folder")
+    if key is None and folder and (Path(folder) / backup.DATABASE).exists():
+        raise ValueError("this PC has no key, but the Drive folder already holds a copy: a new key would not open it. "
+                         "Restore first, which brings the key here: steer backup restore <an empty folder>")
+    print(backup.recovery_key(key or keys.get_or_make("backup")))
     print("\nThis is the recovery key of the encrypted copy in Google Drive. Keep it in your password manager.\n"
           "Whoever has it and the Drive folder can read the copy, and without it a new PC cannot open the copy.")
 
@@ -203,6 +207,9 @@ def _backup_restore(db: sqlite3.Connection, args: argparse.Namespace) -> None:
                  else sys.stdin.read())
         key = backup.parse_recovery_key(typed)
     count = backup.restore(Path(source), Path(args.into), key)
+    if keys.read("backup") is None:  # a new PC keeps the key: later copies open with it
+        keys.write("backup", key)
+        log.info("backup: the recovery key was saved on this PC")
     log.info(f"backup restored into {args.into}, {count} records")
     print(f"restored steer.db and {count} records into {args.into}\n"
           "To use them, close every SteerMe window and put them into ~/.steer yourself.")

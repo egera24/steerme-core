@@ -320,13 +320,13 @@ def set_owner(db: sqlite3.Connection, change_id: str, folder: Path, values: dict
 
     A sentence sends a change that has gone past the Prompt Factory back to it, so that it looks again with it.
     """
+    note = " ".join(note.split()) if note else None
     if not values and not note:
         raise ValueError("nothing to set: give a value (--type, --clarity, --size, --risk) or --note")
     for name, value in values.items():
         if name not in SETTABLE or value not in SETTABLE[name]:
             raise ValueError(f"{name} {value!r} is not allowed; " + (f"{name} is one of {', '.join(SETTABLE[name])}"
                                                                       if name in SETTABLE else "it cannot be set"))
-    note = " ".join(note.split()) if note else None
     if note and (kinds := sorted(set(secrets.find(note).values()))):
         raise ValueError(f"the sentence looks like it holds a secret ({', '.join(kinds)}); nothing was saved")
     change_id = store.get_change(db, change_id)["id"]
@@ -339,10 +339,16 @@ def set_owner(db: sqlite3.Connection, change_id: str, folder: Path, values: dict
             raise ValueError(f"{change_id} has no judgement yet (it is at {change['stage']}, {change['status']})")
         if git(folder, "status", "--porcelain", "--", where).strip():
             raise ValueError(f"the files of {change_id} were changed by hand; only SteerMe's commands may do that")
+        if values and store.STAGES.index(change["stage"]) > store.STAGES.index("charter"):
+            raise ValueError(f"the Charter of {change_id} is approved, so a value cannot be set now; change it with: "
+                             f"steer reject {change_id} \"what to change\"")
         back = bool(note) and store.STAGES.index(change["stage"]) > store.STAGES.index("prompt-factory")
         if back and (change["stage"] != "charter" or change["status"] not in ("queued", "human-checkpoint")):
             raise ValueError(f"{change_id} is at {change['stage']} ({change['status']}); a sentence can only send it "
                              "back from the Charter, while it waits or is queued")
+        # A value changes the top of a Charter that is already written, so the Charter is written again (question 32).
+        again = (bool(values) and not back and change["stage"] == "charter" and change["status"] in
+                 ("queued", "human-checkpoint") and (folder / where / "charter.md").is_file())
         doc = json.loads(path.read_text(encoding="utf-8"))
         doc["owner"].update(values)
         if note:
@@ -364,7 +370,11 @@ def set_owner(db: sqlite3.Connection, change_id: str, folder: Path, values: dict
             engine.move(db, change_id, status="running", note="sent back by the owner's sentence")
             engine.move(db, change_id, stage="prompt-factory", status="running", note="the Prompt Factory looks again")
             engine.move(db, change_id, status="queued")
+        elif again and change["status"] == "human-checkpoint":
+            engine.move(db, change_id, status="queued", kind="answer", note="your value sent it back")
     out = [show(doc, change_id)]
+    if again:
+        out.append(f"the Charter of {change_id} is written again with your values; steer run {change_id} starts it")
     if back:
         out.append(f"{change_id} goes back to the Prompt Factory; steer run {change_id} starts it")
     elif note:

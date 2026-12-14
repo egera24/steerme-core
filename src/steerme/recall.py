@@ -23,7 +23,6 @@ SNIPPET_MAX = 600  # characters kept of one hit's snippet
 QUERY_MAX = 400  # characters of the words searched for
 LIMIT = 10
 TIMEOUT = 60  # seconds; `ai-memory search` takes 1-2 s, the first one of a day a little longer
-OUTCOMES = ("ok", "none", "unavailable", "failed", "timeout")
 # The form's heading is "# Bug: <title>"; the type word does not belong in a search.
 _TYPE_WORDS = re.compile(r"(feature|bug|design gap|maintenance|not sure yet):\s*", re.IGNORECASE)
 _LEFT_OUT = {"priority", "advanced", "out of scope / don't touch", "links, screenshots, logs"}

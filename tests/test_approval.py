@@ -20,7 +20,7 @@ from test_charter import (  # noqa: F401  (the fixtures are picked up by name)
 from test_charter import world as charter_world  # noqa: F401
 from test_prompt_factory import FORM, fake_agent, good, reply
 
-from steerme import approval, charter_check, cli, config, engine, freeze, store
+from steerme import approval, charter_check, cli, config, engine, freeze, prompt_factory, store
 from steerme.worktree import git
 
 AC2 = "AC-2 [unit] When I call subtract(3, 5), the result is -2. (A-1)"
@@ -229,6 +229,30 @@ def test_a_charter_that_says_approved_without_a_record_is_not_trusted(world, mon
     sh(world.folder, "git", "add", ".")
     sh(world.folder, "git", "-c", "user.name=SteerMe", "-c", "user.email=steerme@localhost", "commit", "-m", "x")
     assert "approval record" in freeze.problem(world.folder, world.id, "charter")
+
+
+def test_a_value_set_after_the_charter_was_written_makes_the_charter_again(world, monkeypatch):
+    first_draft(world, monkeypatch)
+    before = world.file("charter.md")
+    said = prompt_factory.set_owner(world.db, world.id, world.folder, {"size": "L"})
+    assert world.state() == ("charter", "queued") and "again" in said
+    fake_agent(monkeypatch, charter_reply())
+    world.run()
+    assert world.state() == ("charter", "human-checkpoint")
+    assert "size L" in world.file("charter.md") and "size L" not in before  # the top of the Charter is not stale
+
+
+def test_a_value_cannot_be_set_once_the_charter_is_approved(world, monkeypatch):
+    first_draft(world, monkeypatch)
+    approval.approve(world.db, world.id, world.folder)
+    with pytest.raises(ValueError, match="approved.*steer reject"):
+        prompt_factory.set_owner(world.db, world.id, world.folder, {"size": "L"})
+
+
+def test_a_sentence_of_only_spaces_is_nothing(world, monkeypatch):
+    first_draft(world, monkeypatch)
+    with pytest.raises(ValueError, match="nothing to set"):
+        prompt_factory.set_owner(world.db, world.id, world.folder, {}, "   ")
 
 
 # --- steer reject: a targeted edit ------------------------------------------------------------------------------------

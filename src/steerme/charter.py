@@ -143,6 +143,8 @@ def _ask_pending(ctx: Context, state: dict) -> Wait | None:
                           f"Split it?\n{parts}\n  Answer yes or no.")
         if given is None:
             return Wait("split? yes or no", "answer")
+        if secrets.find(given):
+            return _secret_stop(ctx, "your answer")
         if given.lower() not in ("yes", "y", "no", "n"):
             return Wait(f"split? the answer must be yes or no, not '{given[:20]}'", "answer")
         split["accepted"] = given.lower() in ("yes", "y")
@@ -209,7 +211,7 @@ _IDS = ("Keep every criterion's id: never renumber one and never reuse one. A cr
         "Revision log: SteerMe adds it, and shows the owner what changed, found by a script.")
 
 
-def _revision_text(note: str, previous: str, rejected: int, ask: bool, state: dict) -> str:
+def _revision_text(note: str, previous: str, rejected: int, ask: bool) -> str:
     head = (f"### The owner rejected the Charter\n\nThe owner read the Charter below and rejected it (rejection "
             f"{rejected}). Their words, exactly (use their wording where they gave some):\n\n<owner-rejection>\n"
             f"{html.escape(note, quote=False)}\n</owner-rejection>\n\nThe Charter as it stands:\n\n"
@@ -281,7 +283,7 @@ def _check_reply(text: str, state: dict, listed: list[str], previous: str | None
             if re.search(r"^## Revision log", body, re.MULTILINE):
                 errors.append("Revision log: SteerMe writes it; leave the section out")
             if ask_first:
-                errors.append("the owner has rejected the Charter more than twice: ask the owner a question (status "
+                errors.append("the owner has rejected the Charter twice or more: ask the owner a question (status "
                               "`question`, gap `new`) before you write it again")
             elif previous is not None and not problems:
                 errors += charter_check.kept(previous, body)
@@ -307,7 +309,7 @@ def run(ctx: Context) -> Done | Wait | Back:
         if wait := _ask_pending(ctx, state):
             return wait
         ask = previous is not None and _ask_first(state, rejected)
-        revision = _revision_text(ctx.note, previous[0], rejected, ask, state) if previous else ""
+        revision = _revision_text(ctx.note, previous[0], rejected, ask) if previous else ""
         check = partial(_check_reply, state=state, listed=listed, previous=previous[0] if previous else None,
                         ask_first=ask)
         _, (control, body) = prompt_factory.ask_checked(

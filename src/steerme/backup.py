@@ -32,7 +32,7 @@ def today() -> date:
     return datetime.now().astimezone().date()
 
 
-def run_if_due(db: sqlite3.Connection, force: bool = False) -> list[str]:
+def run_if_due(db: sqlite3.Connection) -> list[str]:
     """What the owner should hear. A backup that fails is an ERROR in the log, and never stops the work."""
     folder = store.home() / "backups"
     try:
@@ -48,7 +48,7 @@ def run_if_due(db: sqlite3.Connection, force: bool = False) -> list[str]:
             return []  # another window is making it
         try:
             state = _load(folder)
-            return _run(db, folder, state, force)
+            return _run(db, folder, state)
         except Exception as exc:  # the message may hold anything, so the log gets the kind and the place only
             place = traceback.extract_tb(exc.__traceback__)[-1]
             return [_problem(state, f"the backup crashed: {type(exc).__name__} at {Path(place.filename).name}:"
@@ -128,11 +128,11 @@ def restore(source: Path, into: Path, key: bytes) -> int:
     return count
 
 
-def _run(db: sqlite3.Connection, folder: Path, state: dict, force: bool) -> list[str]:
+def _run(db: sqlite3.Connection, folder: Path, state: dict) -> list[str]:
     day, said = today().isoformat(), []
     target = folder / f"steer-{day}.db"
-    going_up = bool(settings.get("backup_folder")) and (force or state.get("offsite") != day)
-    if force or going_up or not target.exists():  # what goes up is the database as it is now, not this morning's
+    going_up = bool(settings.get("backup_folder")) and state.get("offsite") != day
+    if going_up or not target.exists():  # what goes up is the database as it is now, not this morning's
         try:
             take(db, target)
             for old in sorted(folder.glob("steer-????-??-??.db"))[:-KEPT]:
@@ -140,7 +140,7 @@ def _run(db: sqlite3.Connection, folder: Path, state: dict, force: bool) -> list
             log.info(f"backup: copy made, {target.name}")
         except (OSError, sqlite3.Error) as exc:
             return [_problem(state, f"the daily copy of the database failed: {exc}")]
-    if force or state.get("offsite") != day:
+    if state.get("offsite") != day:
         said += _off_this_pc(db, target, state, day)
     return said
 
@@ -221,7 +221,7 @@ def _problem(state: dict | None, text: str) -> str:
         texts = logged.get("texts", []) if logged.get("day") == day else []
         if text not in texts:
             log.error(f"backup: {text}")
-        state["logged"] = {"day": day, "texts": [*texts, text]}
+        state["logged"] = {"day": day, "texts": texts if text in texts else [*texts, text]}
     else:
         log.error(f"backup: {text}")
     return f"backup: {text}"
