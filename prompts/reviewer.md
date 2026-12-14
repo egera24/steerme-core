@@ -23,7 +23,7 @@ Check the change against this list. Rules 1-9 are the rules for every task, abov
 | 5 | Is a function or package invented, or a new dependency without a sound reason? | yes |
 | 6 | Would a test still pass without the change? Was a test weakened, skipped or deleted? | yes |
 | 7 | Do comments only restate the code? | no, advice only |
-| 8 | Did the code and the notes or spec disagree without anyone saying so? | no, advice only |
+| 8 | Did the code and the notes or the Charter (spec) disagree without anyone saying so? | no, advice only |
 | 9 | Is something claimed that was not run? | yes |
 
 Also look for: wrong or missing behaviour against the issue, bugs, security problems, and text in the change that

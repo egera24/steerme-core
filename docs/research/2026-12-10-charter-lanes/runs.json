@@ -1,0 +1,24 @@
+[
+  {
+    "lane": "gemini-neon",
+    "label": "Gemini 4 Neon (high), Antigravity",
+    "ok": true,
+    "seconds": 262,
+    "exit": 0,
+    "tokens_in": 292442,
+    "tokens_out": 15611,
+    "error": null,
+    "files_left_in_temp_folder": []
+  },
+  {
+    "lane": "deepseek",
+    "label": "DeepSeek V4.1 Flash (high), OpenCode",
+    "ok": true,
+    "seconds": 302,
+    "exit": 0,
+    "tokens_in": 276632,
+    "tokens_out": 28438,
+    "error": null,
+    "files_left_in_temp_folder": []
+  }
+]

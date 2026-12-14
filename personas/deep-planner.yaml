@@ -1,7 +1,7 @@
-provider: claude
-vendor: anthropic
+tool: claude
+lab: anthropic
 model: opus
-effort: medium
+effort: high
 role: read-only
 timeout_min: 20
-fallback: backup-deepseek
+fallback: backup-gemini

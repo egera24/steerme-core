@@ -1,0 +1,15 @@
+# Per-project SteerMe settings. Lives in the project repo root; SteerMe reads it from the local clone.
+base: main
+checks: []                   # none yet: the first change picks the language and tools, and adds the checks here
+protected:                   # the agent may not touch these (owner-only)
+  - .github/
+  - .steer.yaml
+test_paths: ["tests/", "test_", "_test.", ".test."]
+caps:
+  rounds: 3                  # coder <-> checks rounds per pass
+  review_rounds: 1           # review -> fix passes
+  tokens: unlimited          # a number caps every token the calls report (cache included) per stage run
+  minutes: 60                # wall time per build
+# personas:                  # another persona than the default for a stage (names from SteerMe's personas/)
+#   forge: builder
+# ui_icons: [save, delete]   # only for projects with a user interface: actions shown as an icon alone

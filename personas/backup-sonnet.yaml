@@ -1,0 +1,6 @@
+tool: claude
+lab: anthropic
+model: sonnet
+effort: high
+role: git
+timeout_min: 45

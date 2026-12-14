@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from steerme import keys
+
 
 def sh(cwd: Path, *args: str) -> None:
     out = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
@@ -19,6 +21,15 @@ def steer_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home = tmp_path / "steer-home"
     monkeypatch.setenv("STEER_HOME", str(home))
     return home
+
+
+@pytest.fixture(autouse=True)
+def stored_keys(monkeypatch: pytest.MonkeyPatch) -> dict[str, bytes]:
+    """No test may touch the real Windows Credential Manager (but one, under a name of its own)."""
+    kept: dict[str, bytes] = {}
+    monkeypatch.setattr(keys, "read", kept.get)
+    monkeypatch.setattr(keys, "write", kept.__setitem__)
+    return kept
 
 
 @pytest.fixture

@@ -12,7 +12,7 @@ test_paths: ["tests/", "test_", "_test.", ".test."]
 caps:
   rounds: 3                  # coder <-> checks rounds per pass
   review_rounds: 1           # review -> fix passes
-  usd: 3.0                   # reported cost per build
+  tokens: unlimited          # a number caps every token the calls report (cache included) per stage run
   minutes: 60                # wall time per build
 # personas:                  # another persona than the default for a stage (names from SteerMe's personas/)
 #   forge: builder

@@ -1,0 +1,8 @@
+# Loads your own skills, plugins, hooks and servers too. Only for comparing it with a clean start, chosen by hand.
+tool: claude
+lab: anthropic
+model: opus
+effort: high
+role: read-only
+timeout_min: 20
+setup: personal

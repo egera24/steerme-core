@@ -1,6 +1,6 @@
-# Phase 5: PR + CI → you merge
+# Phase 5: Gatekeeper (PR + CI → you merge)
 
-**Status:** not started · **Depends on:** 4 · **Blocks:** PR + CI · You merge · retire the label runner ·
+**Status:** not started · **Depends on:** 4 · **Stages:** Gatekeeper (PR + CI · you merge) · retire the label runner ·
 docs/release
 
 ## Goal
@@ -22,7 +22,7 @@ The old GitHub-label runner is deleted. Then the **checkpoint**: start the 10-me
 
 ## Discuss first
 
-### Block: PR + CI
+### Gatekeeper: PR + CI
 
 1. **PR body layout:**
    1. What changed and why (≤5 lines, plain words);
@@ -34,6 +34,8 @@ The old GitHub-label runner is deleted. Then the **checkpoint**: start the 10-me
    7. Links to `.steer/<id>/`.
 
    *Rec:* this order. A non-coder reads 1–3 and decides.
+   From phase 4, question 36 (owner, 2026-12-14): answer templates in two tones, technical and for laypersons. The PR text
+   is one of the candidates.
    Answer: _open_
 2. **PR title and version:** a conventional-commit title (`feat: …`, `fix: …`) so `release.yml` can bump the
    project version?
@@ -54,15 +56,17 @@ The old GitHub-label runner is deleted. Then the **checkpoint**: start the 10-me
    *Rec:* a planner rule — any user-visible change adds a docs task to the last group. The reviewer checks it.
    Answer: _open_
 
-### Block: You merge (and after)
+### Gatekeeper: you merge (and after)
 
 6. **After the merge:**
    - mark the change `merged`;
    - delete the group branches + worktrees and the remote `steer/<id>` (GitHub can auto-delete it);
    - write a short summary to the store.
 
-   *Rec:* as listed. The AIMEMS write is phase 8 (Learn).
-   Answer: _open_
+   *Rec:* as listed. The AIMEMS write is phase 8 (Sage).
+   Answer (2026-12-13, owner, in part): **the local `steer/<id>` branch and its working folder are deleted too**, once the
+   change is merged and everything is fine. *Rec* for "fine": GitHub says the PR is merged and nothing in the folder is
+   uncommitted. Still open: that check and the rest of the list.
 7. **Retire the label runner:** delete the `steer:*` label flow (`gh.py` label parts, `loop.py` label state,
    `steer labels`) and keep `gh.py` for PRs only?
    *Rec:* yes. RULES.md #1 wording is updated to match.
@@ -73,6 +77,12 @@ The old GitHub-label runner is deleted. Then the **checkpoint**: start the 10-me
 8. **Which real project for the 10-merged-PRs trial, and what counts:** any merged steer PR, or only ones that
    needed ≤1 extra intervention?
    *Rec:* any merged PR counts. The interventions per PR are reported alongside.
+   Answer: _open_
+9. **CI template for a new project** (added 2026-12-10 from phase 3, question 15): `steer init` (built in phase 3)
+   makes a repo with no CI (`templates/project/.github/workflows/` already has a `ci.yml` and `release.yml` from the
+   label runner). Which starter CI workflow does it add, and how is it picked for the project's language?
+   *Rec:* a small template per common stack (tests + lint), added by `steer init` once the first change has picked
+   the stack.
    Answer: _open_
 
 ## Build steps (draft)
@@ -85,7 +95,7 @@ The old GitHub-label runner is deleted. Then the **checkpoint**: start the 10-me
 
 ## Done when
 
-- One lab change goes from intake to merged with no manual fixes.
+- One lab change goes from the Initial Prompt to merged with no manual fixes.
 - The label runner code is gone; the README describes the new flow; tests are green.
 - The checkpoint project is chosen and its `.steer.yaml` is in place.
 
