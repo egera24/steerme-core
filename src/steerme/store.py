@@ -1,27 +1,28 @@
 """The local store: one SQLite file for every project (`~/.steer/steer.db`).
 
-It holds changes and their state, one row per agent call, and every time a human had to act. No prompt or answer
-text is ever stored.
+It holds changes and their state, one row per agent call, and every time a human had to act. Prompts and answers are
+not in here but in the call's record (`records.py`).
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
 # Stage ids and their order: docs/pipeline.md#stage-names.
-STAGES = ("initial-prompt", "triage", "prompt-factory", "agent-workshop", "devils-advocate", "charter",
+STAGES = ("initial-prompt", "prompt-factory", "agent-workshop", "devils-advocate", "charter",
           "planitarium", "decomposer", "forge", "guardian", "assembler", "gatekeeper", "sage")
 STATUSES = ("queued", "running", "human-checkpoint", "parked", "closed")
 OUTCOMES = ("merged", "rejected", "cancelled")
 KINDS = ("approval", "answer", "unpark", "manual-fix")
-TYPES = ("feature", "bug", "design-gap", "not-sure")
+TYPES = ("feature", "bug", "design-gap", "maintenance", "not-sure")
 STOPPED = {"human-checkpoint": "approval", "parked": "unpark"}  # waiting on the owner -> usual kind
 GROUPINGS = {"stage": "stage", "persona": "persona", "session": "session_id"}
 
@@ -70,6 +71,34 @@ MIGRATIONS = (
     ALTER TABLE calls ADD COLUMN error_status INTEGER;
     ALTER TABLE calls ADD COLUMN startup_tokens INTEGER
     """,
+    # What was called `provider` is the tool; the new `provider` is who served the model.
+    """
+    ALTER TABLE calls RENAME COLUMN provider TO tool;
+    ALTER TABLE calls DROP COLUMN cost_usd;
+    ALTER TABLE calls ADD COLUMN lab TEXT;
+    ALTER TABLE calls ADD COLUMN provider TEXT;
+    ALTER TABLE calls ADD COLUMN persona_sha TEXT;
+    ALTER TABLE calls ADD COLUMN setup_sha TEXT;
+    ALTER TABLE sessions RENAME COLUMN provider TO tool;
+    CREATE TABLE setups (sha TEXT PRIMARY KEY, loaded TEXT NOT NULL, first_seen TEXT NOT NULL)
+    """,
+    """
+    ALTER TABLE calls ADD COLUMN record TEXT;
+    ALTER TABLE calls ADD COLUMN record_sha TEXT;
+    CREATE TABLE findings (
+        id INTEGER PRIMARY KEY, call_id INTEGER NOT NULL REFERENCES calls(id), kind TEXT NOT NULL,
+        fingerprint TEXT NOT NULL, key_id TEXT NOT NULL, times INTEGER NOT NULL, at TEXT NOT NULL)
+    """,
+    # A call stopped before its tool's last event: its output tokens are too low (adapters/claude.py).
+    "ALTER TABLE calls ADD COLUMN incomplete INTEGER",
+    # One row per knowledge-base search (`recall.py`): counts and note paths, never the words searched for.
+    """
+    CREATE TABLE recalls (
+        id INTEGER PRIMARY KEY, change_id TEXT NOT NULL REFERENCES changes(id), at TEXT NOT NULL,
+        seconds REAL NOT NULL,
+        outcome TEXT NOT NULL CHECK (outcome IN ('ok','none','unavailable','failed','timeout')),
+        hits INTEGER NOT NULL, paths TEXT NOT NULL, degraded TEXT)
+    """,
 )
 
 
@@ -79,6 +108,11 @@ def home() -> Path:
 
 def now() -> str:
     return datetime.now(UTC).isoformat()
+
+
+def fingerprint(data: dict) -> str:
+    """The same content gives the same short code, whatever the order of its keys."""
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()[:16]
 
 
 def connect(path: Path | None = None) -> sqlite3.Connection:
@@ -119,10 +153,10 @@ def _migrate(db: sqlite3.Connection) -> None:
         db.execute(f"PRAGMA user_version = {len(MIGRATIONS)}")
 
 
-def _insert(db: sqlite3.Connection, table: str, **fields: object) -> None:
+def _insert(db: sqlite3.Connection, table: str, **fields: object) -> int:
     columns = ", ".join(fields)
     marks = ", ".join("?" * len(fields))
-    db.execute(f"INSERT INTO {table} ({columns}) VALUES ({marks})", tuple(fields.values()))
+    return db.execute(f"INSERT INTO {table} ({columns}) VALUES ({marks})", tuple(fields.values())).lastrowid
 
 
 def _check(what: str, value: str | None, allowed: tuple[str, ...]) -> None:
@@ -141,6 +175,10 @@ def add_project(db: sqlite3.Connection, key: str, name: str, path: Path) -> str:
     return key
 
 
+def list_projects(db: sqlite3.Connection) -> list[sqlite3.Row]:
+    return db.execute("SELECT * FROM projects ORDER BY key").fetchall()
+
+
 def get_project(db: sqlite3.Connection, key: str) -> sqlite3.Row:
     row = db.execute("SELECT * FROM projects WHERE key = ?", (key.upper(),)).fetchone()
     if row is None:
@@ -148,12 +186,23 @@ def get_project(db: sqlite3.Connection, key: str) -> sqlite3.Row:
     return row
 
 
-def add_change(db: sqlite3.Connection, project: str, title: str, type: str | None = None) -> str:
-    """Take the project's next number and create the change in one step. A number is never reused."""
+def is_early(stage: str) -> bool:
+    """Only a change that has not got past the Charter may be dropped: later, work and decisions hang on it."""
+    return STAGES.index(stage) <= STAGES.index("charter")
+
+
+def add_change(db: sqlite3.Connection, project: str, title: str, type: str | None = None,
+               taken: Collection[int] = ()) -> str:
+    """Take the project's next number and create the change in one step. A number is never reused.
+
+    `taken` are numbers that exist elsewhere (a branch or a `.steer/<id>/` folder; `worktree.taken_numbers`): skipped.
+    """
     _check("type", type, TYPES)
     with write(db):
         row = get_project(db, project)
         key, number, at = row["key"], row["next_number"], now()
+        while number in taken:
+            number += 1
         change_id = f"{key}-{number}"
         db.execute("UPDATE projects SET next_number = ? WHERE key = ?", (number + 1, key))
         _insert(db, "changes", id=change_id, project=key, number=number, type=type, title=title,
@@ -175,12 +224,18 @@ def list_changes(db: sqlite3.Connection, project: str | None = None) -> list[sql
 
 
 def set_state(db: sqlite3.Connection, change_id: str, *, stage: str | None = None, status: str | None = None,
-              outcome: str | None = None, kind: str | None = None, note: str | None = None) -> None:
-    """Move a change. Stopping for the owner opens an intervention; moving on closes it, which times the wait."""
+              outcome: str | None = None, kind: str | None = None, note: str | None = None,
+              ask: str | None = None) -> None:
+    """Move a change. Stopping for the owner opens an intervention; moving on closes it, which times the wait.
+
+    `ask` is what the stop waits for (default: approval at a checkpoint, unpark at a park); `kind` is what the owner
+    did when the change leaves it.
+    """
     _check("stage", stage, STAGES)
     _check("status", status, STATUSES)
     _check("outcome", outcome, OUTCOMES)
     _check("kind", kind, KINDS)
+    _check("ask", ask, KINDS)
     if outcome and status is None:
         status = "closed"
     if not (stage or status):
@@ -204,29 +259,82 @@ def set_state(db: sqlite3.Connection, change_id: str, *, stage: str | None = Non
             usual = "answer" if outcome in ("rejected", "cancelled") else STOPPED[old]
             db.execute("UPDATE interventions SET kind = ?, answered_at = ?, note = COALESCE(?, note) "
                        "WHERE change_id = ? AND answered_at IS NULL", (kind or usual, at, note, change_id))
-        if new in STOPPED and new != old:
-            _insert(db, "interventions", change_id=change_id, asked_at=at, note=note)
+        stopping = new in STOPPED and new != old
+        if ask and not stopping:
+            raise ValueError(f"ask only applies when {change_id} stops for the owner")
+        if stopping:
+            _insert(db, "interventions", change_id=change_id, asked_at=at, note=note, kind=ask or STOPPED[new])
         if new == "closed":
             db.execute("UPDATE sessions SET status = 'closed' WHERE change_id = ?", (change_id,))
 
 
-def record_call(db: sqlite3.Connection, change_id: str, **fields: object) -> None:
-    """One agent call. `fields` are columns of `calls`; leave out what the agent did not report."""
+def open_intervention(db: sqlite3.Connection, change_id: str) -> sqlite3.Row | None:
+    """What a stopped change waits for: `kind`, the reason in `note`, and since when (`asked_at`)."""
+    return db.execute("SELECT * FROM interventions WHERE change_id = ? AND answered_at IS NULL "
+                      "ORDER BY id DESC LIMIT 1", (change_id.upper(),)).fetchone()
+
+
+def stopped(db: sqlite3.Connection) -> list[sqlite3.Row]:
+    """Every change that waits for the owner, longest wait first."""
+    return db.execute(
+        "SELECT c.id, c.stage, c.status, c.title, i.kind, i.note, i.asked_at FROM changes c "
+        "JOIN interventions i ON i.change_id = c.id AND i.answered_at IS NULL "
+        "WHERE c.status IN ('human-checkpoint', 'parked') ORDER BY i.asked_at").fetchall()
+
+
+def record_call(db: sqlite3.Connection, change_id: str, **fields: object) -> int:
+    """One agent call; returns its id. `fields` are columns of `calls`; leave out what the agent did not report."""
     _check("stage", fields.get("stage"), STAGES)
     with write(db):
-        _insert(db, "calls", change_id=get_change(db, change_id)["id"], **fields)
+        return _insert(db, "calls", change_id=get_change(db, change_id)["id"], **fields)
 
 
-def save_session(db: sqlite3.Connection, session_id: str, change_id: str, *, persona: str, provider: str,
+def record_recall(db: sqlite3.Connection, change_id: str, *, seconds: float, outcome: str, paths: list[str],
+                  degraded: str | None = None) -> int:
+    """One knowledge-base search: how long, what came of it, and the paths of the notes found."""
+    with write(db):
+        return _insert(db, "recalls", change_id=get_change(db, change_id)["id"], at=now(), seconds=seconds,
+                       outcome=outcome, hits=len(paths), paths=json.dumps(paths), degraded=degraded)
+
+
+def save_record(db: sqlite3.Connection, call_id: int, name: str, sha: str, found: dict[tuple[str, str], int],
+                key_id: str) -> None:
+    """Where a call's full record is, and the secrets masked in it: (kind, fingerprint) -> how often."""
+    at = now()
+    with write(db):
+        db.execute("UPDATE calls SET record = ?, record_sha = ? WHERE id = ?", (name, sha, call_id))
+        for (kind, mark), times in found.items():
+            _insert(db, "findings", call_id=call_id, kind=kind, fingerprint=mark, key_id=key_id, times=times, at=at)
+
+
+def findings(db: sqlite3.Connection, mark: str, key_id: str) -> list[sqlite3.Row]:
+    return db.execute("SELECT f.at, c.change_id, c.id AS call, c.stage, c.persona, f.kind, f.times FROM findings f "
+                      "JOIN calls c ON c.id = f.call_id WHERE f.fingerprint = ? AND f.key_id = ? ORDER BY f.id",
+                      (mark, key_id)).fetchall()
+
+
+def other_findings(db: sqlite3.Connection, key_id: str) -> int:
+    return db.execute("SELECT COUNT(*) FROM findings WHERE key_id != ?", (key_id,)).fetchone()[0]
+
+
+def save_setup(db: sqlite3.Connection, loaded: dict) -> str:
+    """What a tool had loaded when it answered, kept once. Returns its fingerprint."""
+    sha = fingerprint(loaded)
+    with write(db):
+        db.execute("INSERT OR IGNORE INTO setups VALUES (?, ?, ?)", (sha, json.dumps(loaded, sort_keys=True), now()))
+    return sha
+
+
+def save_session(db: sqlite3.Connection, session_id: str, change_id: str, *, persona: str, tool: str,
                  role: str, folder: Path, totals: dict | None) -> None:
     """Remember a tool's session so it can be resumed. `totals` is for a tool that only reports running totals."""
     at, counted = now(), json.dumps(totals) if totals else None
     with write(db):
         db.execute(
-            "INSERT INTO sessions (session_id, change_id, persona, provider, role, folder, totals, created_at, "
+            "INSERT INTO sessions (session_id, change_id, persona, tool, role, folder, totals, created_at, "
             "last_used, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open') "
             "ON CONFLICT (session_id) DO UPDATE SET totals = excluded.totals, last_used = excluded.last_used",
-            (session_id, get_change(db, change_id)["id"], persona, provider, role, str(folder), counted, at, at))
+            (session_id, get_change(db, change_id)["id"], persona, tool, role, str(folder), counted, at, at))
 
 
 def last_session(db: sqlite3.Connection, change_id: str) -> sqlite3.Row:
@@ -266,7 +374,8 @@ def intervention_stats(db: sqlite3.Connection, project: str | None = None,
                        change: str | None = None) -> list[sqlite3.Row]:
     where, args = _scope(db, project, change)
     return db.execute(
-        "SELECT COALESCE(i.kind, 'still open') AS key, COUNT(*) AS count, "
+        "SELECT CASE WHEN i.answered_at IS NULL THEN 'still open' ELSE COALESCE(i.kind, 'unknown') END AS key, "
+        "COUNT(*) AS count, "
         "SUM((julianday(i.answered_at) - julianday(i.asked_at)) * 86400) AS wait_seconds "
         f"FROM interventions i JOIN changes c ON c.id = i.change_id {where} "
-        "GROUP BY i.kind ORDER BY i.kind IS NULL, i.kind", args).fetchall()
+        "GROUP BY key ORDER BY key = 'still open', key", args).fetchall()

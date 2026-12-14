@@ -41,7 +41,7 @@ only for pull requests and CI. There's no code-size budget, but every phase must
 
 ```
  1 Initial Prompt (you)               typed form per change type
- 2 Triage                 (added)    decides size, risk, which optional layers run
+ 2 Prompt Factory         (added)    triage: looks at the code, judges clarity, size, risk, optional layers
  3 Prompt Factory                    context + fields → one unified prompt
  4 Agent Workshop         [opt]      parallel agents + you: ideas, sketches, recall
  5 Devil's Advocate       [opt]      one question at a time until gaps close
@@ -49,7 +49,7 @@ only for pull requests and CI. There's no code-size budget, but every phase must
  7 Planitarium  [council opt]        several planners + neutral judge → you approve
  8 Decomposer                        task groups: same/separate session, parallel/sequential
  9 Forge                             code per task group: own branch + session, unit/smoke tests
-10 Guardian                          review per branch: independent AI reviewer, other vendor
+10 Guardian                          review per branch: independent AI reviewer, other model
 11 Assembler              (added)    groups → one branch, full + end-to-end tests
 12 Gatekeeper                        PR + CI: summary, risk flags, CI fix rounds
 13 Gatekeeper (you merge)
@@ -70,7 +70,7 @@ below; everywhere else, including the text of this file, uses the stage names (d
 | # | Block | Stage name | Id | Optional | Built in phase |
 |---|---|---|---|---|---|
 | 1 | Intake form | Initial Prompt | `initial-prompt` | | 3 |
-| 2 | Triage | Triage | `triage` | | 3 |
+| 2 | Triage | Prompt Factory (its own stage until 2026-12-13) | `prompt-factory` | | 3 |
 | 3 | Enrich | Prompt Factory | `prompt-factory` | | 3 |
 | 4 | Brainstorm workshop | Agent Workshop | `agent-workshop` | yes | 7 |
 | 5 | Grill me | Devil's Advocate | `devils-advocate` | yes | 7 |
@@ -110,7 +110,8 @@ same shape of input and that input can be measured and improved over time.
 - **Design gap:** what it is today, what's wanted, why it matters.
 - **Maintenance:** what to change and why, what must keep working.
 - **Not sure yet:** free text. The later layers (Agent Workshop, Devil's Advocate) help shape it.
-- **Optional:** the owner can skip the form and give a short description; the later layers fill the gaps.
+- **Tiny change:** the form can't be skipped, but a title and the required fields, one sentence each, are enough
+  (changed 2026-12-13, owner; before, a short description could replace the form).
 
 **Decided:**
 - five types (maintenance added 2026-12-10: refactor, library update, docs, small tweak);
@@ -121,24 +122,25 @@ same shape of input and that input can be measured and improved over time.
 
 See [phase 3](roadmap/phase-3-initial-prompt-to-charter.md).
 
-### Block 2: Triage (added) · stage **Triage**
+### Block 2: Triage (added) · stage **Prompt Factory**
+
+**Merged 2026-12-13 (owner):** the Prompt Factory does the triage tasks in the same AI call that finds the files.
 
 **Why added:** the owner made several layers optional (Agent Workshop, Devil's Advocate, Planitarium council).
 Something has to decide which of them a given change needs, so that a small bug doesn't pay for a full workshop.
 
-**Function:** reads the Initial Prompt and sets the type, size (S/M/L), risk and which optional layers to run, and may
-suggest cheaper personas. The owner can override it.
+**Function:** reads the Initial Prompt, looks at the code and sets the type, clarity, size (S/M/L), risk, the gaps and which
+optional layers to run. The owner can override it.
 
-**Open:** AI vs rules, and the output fields. See [phase 3](roadmap/phase-3-initial-prompt-to-charter.md).
+**Decided:** the AI judges, based on predefined definitions; no fixed rules for risk or size (2026-12-13). See [phase 3](roadmap/phase-3-initial-prompt-to-charter.md).
 
 ### Block 3: Preprocessing / enrichment → one prompt · stage **Prompt Factory**
 
 **Owner's words:** "After that there should be a step or layer where the above information will be formatted into
 a prompt. I can imagine maybe a preprocessing, enrichment. Maybe in this layer there will be multiple steps."
 
-**Function:** turns the Initial Prompt fields into the single unified prompt (`prompt-factory.md`) that every later
-layer reads. It
-adds the context an agent needs:
+**Function:** does the triage (block 2), then turns the Initial Prompt fields into the single unified prompt
+(`prompt-factory.md`) that every later layer reads. It adds the context an agent needs:
 - a map of the repository;
 - the project's own instructions;
 - recalled knowledge from AIMEMS;
@@ -273,8 +275,9 @@ packet:
 - long work spread over several sessions through result blocks.
 
 **Decided:** task groups; parallel and sequential both possible (parallel built in phase 8); minimal-context
-packets and result blocks in `.steer/<change-id>/`.
-**Open:** who splits, grouping rules, same session vs a fresh call per task. See
+packets and result blocks in `.steer/<change-id>/`; the Decomposer is a separate call from the planner, with a fresh
+context (owner, 2026-12-13).
+**Open:** grouping rules, same session vs a fresh call per task. See
 [phase 4](roadmap/phase-4-planitarium-to-assembler.md).
 
 ### Block 9: Code per task group · stage **Forge**
@@ -288,6 +291,7 @@ the task with a reason, and it's never retried silently.
 
 **Decided:**
 - one branch per task group, cut from the change's integration branch;
+- each task starts with the tests for its Charter criteria, then the code (owner, 2026-12-13);
 - unit + smoke tests run every round;
 - tests can't be weakened to pass;
 - anti-slop rules apply;
@@ -303,11 +307,12 @@ the task with a reason, and it's never retried silently.
 **Owner's words:** "Every feature branch should be reviewed by a review agent." Open point: "Is code diff review
 needed by AI or human?"
 
-**Function:** an independent reviewer from a different vendor than the coder, with a fresh context. It checks the
+**Function:** an independent reviewer on a different model than the coder (preferably another company's), with a fresh context. It checks the
 group's diff against the Charter criteria and the anti-slop rules. A blocking finding needs evidence, and blocking
 findings get one fix round. It also checks that the group hasn't drifted from the Charter's goal and scope, even when
 all tests pass (owner, 2026-12-11), and raises "the owner should read this" flags. After its own review it gets the
-coder's list of decisions and checks them against the Charter and the plan (owner, 2026-12-11).
+coder's list of decisions and checks them against the Charter and the plan (owner, 2026-12-11). It also sees the test
+results the runner measured itself, never the coder's claim (owner, 2026-12-13).
 
 **Decided:** AI reviews every change. The owner reads a diff only when it's flagged:
 - it touches sensitive paths (auth, secrets/config, migrations, CI, guard-protected files);
@@ -394,7 +399,7 @@ spike is for "I know what, but not whether or how".
   things are already defined."
 - "There should be roles which can define if the given agent shall modify files or not."
 
-**Function:** every stage runs as a **persona**: a provider route, model, effort and role. The stage brings its own
+**Function:** every stage runs as a **persona**: a tool, model, effort and role. The stage brings its own
 prompt. Each stage has a default persona; a project can change it, the Initial Prompt can override it for one change,
 and the owner can switch it at any stop for a stage that hasn't started.
 
@@ -406,7 +411,7 @@ and the owner can switch it at any stop for a stage that hasn't started.
   - `fast-cheap`;
   - `deep-planner`;
   - `builder` (the only editor);
-  - `careful-reviewer` (a different vendor from builder).
+  - `careful-reviewer` (a different model from builder).
 
   Others are added with their layers. Plain role separation was chosen over personality-flavoured agents, because
   the research supports the first and hasn't proven the second.
@@ -486,7 +491,7 @@ See [phase 1](roadmap/phase-1-store.md) and [phase 6](roadmap/phase-6-progress-p
 folders." On the workshop: "maybe a summary of that, or store the ideas in AIMEMS or in some kind of files".
 
 **Decided:** working artifacts live in the project repo, committed with the change:
-- Initial Prompt, Triage, Prompt Factory, Agent Workshop, Devil's Advocate, Charter, Planitarium plan;
+- Initial Prompt, Prompt Factory (with triage), Agent Workshop, Devil's Advocate, Charter, Planitarium plan;
 - tasks and result blocks.
 
 Durable knowledge goes to AIMEMS after the merge: summaries, decisions and lessons.
@@ -497,14 +502,15 @@ Durable knowledge goes to AIMEMS after the merge: summaries, decisions and lesso
 
 | Use case | How the pipeline handles it | Status |
 |---|---|---|
-| Small bug fix | Bug Initial Prompt → Triage (S, low risk) skips the Agent Workshop, Devil's Advocate and council → short Charter (you approve) → plan (you approve) → one task group → Gatekeeper | phase 3–5 |
+| Small bug fix | Bug Initial Prompt → Prompt Factory (S, low risk) skips the Agent Workshop, Devil's Advocate and council → short Charter (you approve) → plan (you approve) → one task group → Gatekeeper | phase 3–5 |
 | New feature in an existing project | Feature Initial Prompt → Prompt Factory → optional Devil's Advocate → Charter → Planitarium → several task groups → Assembler → Gatekeeper | phase 3–5 |
 | "I don't know exactly what I want" | Not-sure-yet Initial Prompt → Agent Workshop → Devil's Advocate → Charter | phase 7 |
-| Maintenance (refactor, library update, docs) | Maintenance Initial Prompt → Triage → Charter criteria say what must keep working | phase 3 |
+| Maintenance (refactor, library update, docs) | Maintenance Initial Prompt → Prompt Factory → Charter criteria say what must keep working | phase 3 |
 | "I know what I want, but not whether or how" | Spike: research lanes → checked summary → whiteboard session with Devil's Advocate (or council) → optional prototype → decision note; a "go" starts a normal change | phase 7 |
-| Design gap | Design-gap Initial Prompt → Triage decides the layers → Charter criteria describe the wanted behaviour | phase 3 |
-| Big or risky change | Triage sets size L / high risk → Planitarium council on → the owner reads the diff when it's flagged | phase 4, 7 |
+| Design gap | Design-gap Initial Prompt → Prompt Factory decides the layers → Charter criteria describe the wanted behaviour | phase 3 |
+| Big or risky change | The Prompt Factory sets size L / high risk → Planitarium council on → the owner reads the diff when it's flagged | phase 4, 7 |
 | Brand-new project from scratch | `steer init <name>` creates the folder, a private GitHub repo, a starter `.steer.yaml` and a first commit; the first `steer new` then asks the stack as a real gap. CI template in phase 5, protected `main` in phase 9 | phase 3, 5, 9 |
+| A whole product from an idea (e.g. a 3D game) | An outer workflow turns the idea into an ordered list of changes; each one goes through this pipeline | phase 10 |
 | Use another model or provider | Change the persona in `personas.yaml` or override it on the Initial Prompt; the metrics compare the result | phase 2 |
 | LLM council plan | Two planners on different vendors + a neutral judge | phase 7 |
 | Work over many sessions | Task groups + result blocks + the local store keep the state | phase 4 |

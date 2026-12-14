@@ -18,3 +18,16 @@ def create_pr(repo: str, branch: str, base: str, title: str, body: str) -> str:
     """Open a pull request and return its URL. Only the owner merges (RULES #1)."""
     return _gh("pr", "create", "--repo", repo, "--head", branch, "--base", base,
                "--title", title, "--body-file", "-", input=body).strip()
+
+
+def ready() -> None:
+    """Say so, before anything is made, if GitHub's tool is missing or not logged in."""
+    try:
+        _gh("api", "user", "--jq", ".login")  # the active account; `gh auth status` fails when any saved one is stale
+    except (RuntimeError, FileNotFoundError) as exc:
+        raise ValueError("GitHub's tool `gh` is not installed or not logged in: run `gh auth login`") from exc
+
+
+def create_repo(name: str) -> str:
+    """Make a private, empty repo under the logged-in account and return its address."""
+    return _gh("repo", "create", name, "--private").strip()

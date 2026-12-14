@@ -1,0 +1,4 @@
+# What a stage and persona together get on top of a clean start. Empty on purpose: add one only after a replay shows
+# that it helps. `kb` means extras/kb.json, an MCP server file whose server is also called `kb`; all its tools are
+# allowed, so it must not be able to change anything in a read-only stage. Only Claude takes extras so far.
+#   charter+deep-planner: [kb]

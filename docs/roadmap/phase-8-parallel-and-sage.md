@@ -36,6 +36,9 @@
    question 21) must pass before groups are allowed to run in parallel.
    Answer: _open_
 
+   The safeguards in code against conflicts between groups are discussed in phase 4, question 32, and must work
+   before any groups run in parallel.
+
 ### Stage: Sage
 
 5. **What goes to AIMEMS after a merge:**
@@ -45,7 +48,7 @@
 
    *Rec:* as listed, as **drafts** (the owner reviews them via `ai-memory review`), at most 3 notes per change.
    Answer: _open_
-6. **Who writes them:** `fast-cheap` from the store + `.steer/<id>/` files, with the vault's duplicate check?
+6. **Who writes them:** `deep-planner` (2026-12-12, owner: Sage moved from `fast-cheap`) from the store + `.steer/<id>/` files, with the vault's duplicate check?
    *Rec:* yes. It searches first and revises an existing note instead of adding a near-duplicate.
    Answer: _open_
 7. **Tuning loop:** `steer learn` reads the metrics, flags the bottlenecks (e.g. "coder retries 2× on Python tests
@@ -57,6 +60,26 @@
    correct plan. Feed this into later planning.
    *Rec:* yes. `steer learn` reports the "plan wrong" vs "code drifted" counts. If most problems appear only at the
    Assembler, move the checks earlier (more contracts, a check after each group).
+   Answer: _open_
+
+### Above the pipeline: The Eminence (idea, not a priority)
+
+9. **The Eminence** (owner, 2026-12-12): an agent that stands above the pipeline rather than being a stage in it. It
+   watches the whole pipeline end to end, makes notes and checks whether there are issues anywhere, so that we can
+   improve SteerMe. It does not interfere at all. Not the most important part, so it can wait.
+   To discuss:
+   - **How it differs from Sage** (owner, 2026-12-12): The Eminence follows all the processes and inspects them
+     **live**; Sage mostly sees only the outputs. The owner sees a difference between the two; to be discussed.
+   - **What "live" means:** does it read along all the time, or look in at certain moments (e.g. after each stage)?
+     Reading along all the time costs tokens for as long as a change runs.
+   - **What it does when it sees a problem live:** only note it, or also tell the owner? It never steps in itself.
+   - **How it differs from the watchdog:** that one is a script that watches a single agent call and may stop it.
+   - **What it reads and where its notes go.**
+
+   *Rec:* a separate read-only role that looks in after each stage of a running change, using what SteerMe already
+   keeps (the store, the call records, the log), and writes notes for the owner. It can't stop, change or start
+   anything, which keeps the 2026-12-11 decision "no orchestrator agent, no Advisor persona" intact. Build it last,
+   when there is enough real data to look at.
    Answer: _open_
 
 ## Build steps (draft)
@@ -81,3 +104,5 @@ Auto-applying prompt changes.
 - 2026-12-08: drafted.
 - 2026-12-11: questions 4 and 8 (re-planning) added after the
   [re-planning research](../research/2026-12-11-replanning.md); the Sage questions moved from 4–6 to 5–7.
+- 2026-12-12: question 9 (The Eminence) added by the owner as an idea for later; pointer to phase 4, question 32.
+  Same day, owner: it watches live, while Sage mostly sees the outputs; to be discussed.

@@ -117,3 +117,17 @@ as a separate persona for comparison, record what loaded on every call, and use 
 - Local runs on 2026-12-11: `claude` 2.1.328 `system/init` with the full setup (45,121 start tokens); lanes run with
   `--setting-sources project,local --strict-mcp-config --disable-slash-commands` (Sonnet 8,611) and Codex
   `--ignore-user-config` (15,914), both on the owner's own logins.
+
+## Corrected while building (2026-12-12)
+
+Asked each tool, started clean in a throwaway project, which instructions, skills and servers it could see.
+
+| Tool | Switches in this research | What still loaded | What works |
+|---|---|---|---|
+| Claude 2.1.328 | `--setting-sources project,local --strict-mcp-config --disable-slash-commands` | the personal `CLAUDE.md` and the auto-memory folder | plus `claudeMdExcludes` and `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` |
+| Codex 0.174.0 | `--ignore-user-config` | the personal `AGENTS.md` and skills | a `CODEX_HOME` of its own, with its own login (not tried) |
+| OpenCode 2.4.4 | untested then | - | `OPENCODE_CONFIG_DIR` (own folder) and `OPENCODE_DISABLE_CLAUDE_CODE=1` |
+| Antigravity 1.5.29 | untested then | - | a home folder of its own (`USERPROFILE`) |
+
+So the claim above that the three Claude switches isolate was wrong in part: the Claude lanes of this research had the
+owner's `CLAUDE.md` in view.

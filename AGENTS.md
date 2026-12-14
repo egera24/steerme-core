@@ -10,6 +10,9 @@ steerme-core is being rebuilt **phase by phase**. Before any work in this repo:
 
 The owner is a non-coder. Explain in plain words and keep answers short.
 
+The project whiteboard is a private claude.ai artifact. Claude agents read and edit it with the artifact tools, not the
+link or a browser; the how-to is at the top of `docs/roadmap/README.md`. Check its text fit with `scripts/check_whiteboard.py`.
+
 ## Hard rules
 
 - Never merge, never push to `main`, and commit or open a PR only when the owner asks (see [RULES.md](RULES.md)).

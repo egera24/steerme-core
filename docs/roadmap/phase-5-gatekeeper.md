@@ -34,6 +34,8 @@ The old GitHub-label runner is deleted. Then the **checkpoint**: start the 10-me
    7. Links to `.steer/<id>/`.
 
    *Rec:* this order. A non-coder reads 1–3 and decides.
+   From phase 4, question 36 (owner, 2026-12-14): answer templates in two tones, technical and for laypersons. The PR text
+   is one of the candidates.
    Answer: _open_
 2. **PR title and version:** a conventional-commit title (`feat: …`, `fix: …`) so `release.yml` can bump the
    project version?
@@ -62,7 +64,9 @@ The old GitHub-label runner is deleted. Then the **checkpoint**: start the 10-me
    - write a short summary to the store.
 
    *Rec:* as listed. The AIMEMS write is phase 8 (Sage).
-   Answer: _open_
+   Answer (2026-12-13, owner, in part): **the local `steer/<id>` branch and its working folder are deleted too**, once the
+   change is merged and everything is fine. *Rec* for "fine": GitHub says the PR is merged and nothing in the folder is
+   uncommitted. Still open: that check and the rest of the list.
 7. **Retire the label runner:** delete the `steer:*` label flow (`gh.py` label parts, `loop.py` label state,
    `steer labels`) and keep `gh.py` for PRs only?
    *Rec:* yes. RULES.md #1 wording is updated to match.

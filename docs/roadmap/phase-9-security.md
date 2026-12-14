@@ -69,6 +69,8 @@ Start with a research pass: current tools and GitHub features, and what is free 
    environment allowlist) or a sandbox. Sandbox options from the research: Docker Sandboxes (`sbx`, one small VM per
    agent, credentials added outside the VM; Claude Code, Codex and OpenCode, not Antigravity), or WSL2 for Claude
    Code plus Codex's own Windows sandbox. Reopens "no separate login" (DECISIONS, 2026-12-08). See phase 4 question 20.
+   From phase 2 (2026-12-12): the reviewer now runs on Gemini through Antigravity, which Docker Sandboxes doesn't offer, so
+   check this choice against the reviewer first.
    Answer: _open_
 7. **Hostile text:** web pages, repo files or issues that carry instructions for the agent.
    *Rec:* decide after the research pass.
@@ -88,6 +90,32 @@ Start with a research pass: current tools and GitHub features, and what is free 
    *Rec:* settle it together with question 8; `steer init` then applies the same rules to every new repo.
    Answer: _open_
 
+10. **The PC freezes, or an agent does real damage** (idea from the owner, 2026-12-12; to discuss). With heavy work such as
+    video editing, building a game or testing ComfyUI workflows, Windows can run out of resources and freeze until the
+    owner loses all control. More widely: an autonomous system can cause severe damage and behave unpredictably.
+
+    Known today:
+    - The PC has 32 GB of memory and a 16 GB graphics card (knowledge base, 2026-12-06).
+    - SteerMe limits time and stops everything a call started (phase 2). Nothing limits memory, graphics memory, processor
+      or disk space; the watchdog only logs CPU (phase 4, question 29).
+    - A program that was already running, such as the ComfyUI server, isn't part of the call. Stopping the agent doesn't
+      stop the job it gave that program.
+    - On a frozen PC, SteerMe and its watchdog may freeze too, so a guard has to act before that point.
+
+    To discuss:
+    - **Prevent:** a check of free memory, graphics memory and disk before a heavy step; one heavy job at a time; lower
+      priority and a memory limit for what an agent starts; some resources always kept free for the owner.
+    - **Notice and stop:** at which level to warn, pause or stop; one emergency stop that also reaches outside programs.
+    - **Recover:** after a forced restart, how SteerMe finds the last safe point, and that nothing restarts by itself.
+    - **Damage beyond a freeze:** deleted or overwritten files outside the project, a full disk, changed system settings,
+      runaway use of paid services. Which actions always need the owner's yes?
+    - **Unpredictable results:** the same task can end differently each time. Which heavy steps need a small trial first?
+    - **Where:** heavy projects on this PC, in a closed environment with fixed limits (question 6), or on another machine?
+
+    *Rec:* discuss before the trial; until this is settled, the trial project is not one with heavy jobs. Start with a
+    research pass on what Windows can really limit, graphics memory above all.
+    Answer: _open_
+
 Related questions that stay where they are: phase 4 question 16 (secrets in notes) and 19 (deleting session files).
 
 ## Build steps (draft)
@@ -101,3 +129,4 @@ On the lab project, a planted fake key is stopped before it reaches GitHub, and 
 ## Log
 
 - 2026-12-08: drafted during phase 2.
+- 2026-12-12: question 10 added (owner's idea): the PC freezing, and severe damage by an autonomous system.

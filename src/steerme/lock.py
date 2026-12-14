@@ -13,7 +13,8 @@ class Busy(RuntimeError):
     pass
 
 
-def _acquire(fd: int) -> None:
+def acquire(fd: int) -> None:
+    """Raises OSError when another process has it. Closing the file gives it back."""
     if os.name == "nt":
         import msvcrt
 
@@ -31,7 +32,7 @@ def change_lock(change_id: str) -> Iterator[None]:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as handle:  # closing the file releases the lock
         try:
-            _acquire(handle.fileno())
+            acquire(handle.fileno())
         except OSError as exc:
             raise Busy(f"{change_id} is in use by another SteerMe window") from exc
         yield

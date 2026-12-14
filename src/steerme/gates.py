@@ -20,22 +20,42 @@ class Parked(Exception):
 
 @dataclass
 class Budget:
+    """What one run of a stage may use. A cap that is hit parks the change with the reason; nothing retries it."""
+
     caps: Caps
     start: float = field(default_factory=time.monotonic)
-    usd: float = 0.0
     runs: list[str] = field(default_factory=list)
+    rounds: int = 0
+    review_rounds: int = 0
+    tokens: int = 0  # every token the calls reported, cache included
+    unknown: int = 0  # calls that reported none: never counted as 0 and never estimated
+
+    def round(self) -> None:
+        self.rounds += 1
+        if self.rounds > self.caps.rounds:
+            raise Parked(f"round cap hit: round {self.rounds} > {self.caps.rounds}")
+
+    def review_round(self) -> None:
+        self.review_rounds += 1
+        if self.review_rounds > self.caps.review_rounds:
+            raise Parked(f"review round cap hit: round {self.review_rounds} > {self.caps.review_rounds}")
 
     def spend(self, result: CallResult, what: str) -> None:
-        self.usd += result.cost_usd or 0.0
-        self.runs.append(f"{what}: {'ok' if result.ok else 'failed'}, {result.seconds:.0f}s"
-                         + (f", ${result.cost_usd:.2f}" if result.cost_usd else ""))
+        self.runs.append(f"{what}: {'ok' if result.ok else 'failed'}, {result.seconds:.0f}s")
+        figures = [result.tokens_in, result.tokens_out, result.tokens_cache_read, result.tokens_cache_write]
+        if all(f is None for f in figures):
+            self.unknown += 1
+        else:
+            self.tokens += sum(f or 0 for f in figures)
+        self.check()
 
     def check(self) -> None:
         minutes = (time.monotonic() - self.start) / 60
-        if self.usd > self.caps.usd:
-            raise Parked(f"cost cap hit: ${self.usd:.2f} > ${self.caps.usd:.2f}")
         if minutes > self.caps.minutes:
             raise Parked(f"time cap hit: {minutes:.0f} min > {self.caps.minutes:.0f} min")
+        if self.caps.tokens is not None and self.tokens > self.caps.tokens:  # None = unlimited; tokens still counted
+            blind = f"; {self.unknown} call(s) gave no token figure and are not counted" if self.unknown else ""
+            raise Parked(f"token cap hit: {self.tokens} > {self.caps.tokens}{blind}")
 
 
 def parse_review(text: str) -> tuple[list[dict], list[dict], bool]:

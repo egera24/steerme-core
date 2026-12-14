@@ -18,7 +18,8 @@ total tokens and rework, compared with running without it?
 
 ## Already decided
 
-- All three are optional; triage proposes them and the owner can override.
+- All three are optional; triage proposes them and the owner can override. Triage is part of the Prompt Factory since
+  2026-12-13 ([phase 3](phase-3-initial-prompt-to-charter.md), question 33).
 - Agent Workshop: parallel agents + the owner; AIMEMS recall; a synthesizer merges ideas into options and marks
   conflicts; the owner picks. No gatekeeping reviewer. Outputs go to files, with a summary to AIMEMS.
 - Planitarium council: several models plan, and a neutral orchestrator (judge) merges them.
@@ -126,6 +127,53 @@ checked against the real pages, a summary page, then a discussion with the owner
     owner wants spikes sooner, steps 1–3 could move to a small phase of their own after phase 5.
     Answer: _open_
 
+### Idea: the Tutor (working name)
+
+18. **A lesson or catch-up session with an agent as tutor** (owner, 2026-12-14, an idea, not decided; its place is open).
+    Sometimes the owner lacks the knowledge to decide. The agent then teaches. What comes out (results, findings, what was
+    agreed) isn't thrown away: it can feed the planning.
+
+    **Do we already have it?** Partly. What differs is the goal:
+
+    | | Goal | Ends with |
+    |---|---|---|
+    | Agent Workshop | find ideas and options | the owner picks an option |
+    | Devil's Advocate | close the gaps in a request; the agent asks | the owner's answers |
+    | Council | a better plan from several models | one plan |
+    | Spike | find out whether or how something can be done | a decision |
+    | **Tutor** | **the owner understands the topic; the owner asks** | **the owner can decide for themself** |
+
+    The overlap is real: in the Agent Workshop the owner can already ask questions and get information, and the Spike
+    has research, a claim check and a session with the owner. Nothing so far has teaching as its goal.
+
+    *Rec (the agent's critical view):* worth having, but **not as a new pipeline stage**. The need can come up anywhere (at
+    a question, the Charter, the plan), so make it something the owner can call whenever SteerMe waits for them. It reuses
+    the Spike's research and claim check, and the pipeline goes on where it stopped.
+
+    **The owner likes this direction** (2026-12-14; to be discussed later, nothing decided):
+    - it can be called at any time during the pipeline, because it knows the project;
+    - it can be part of the UI ([phase 6](phase-6-progress-page.md), question 10);
+    - it can have its own persona;
+    - it can save notes to AIMEMS and create files for the owner.
+
+    To settle with that: where it may write. *Rec:* its notes and the owner's files only, never the project's code or an
+    approved Charter or plan. And whether it can also be called while an agent is working, not only when SteerMe waits.
+
+    Risks to settle:
+    - **A wrong or one-sided lesson.** The owner can't spot the mistake, because the knowledge is what's missing. So: checked
+      sources, the arguments against, and "not sure" said openly. The tutor shouldn't be the agent whose proposal is being
+      decided, or the lesson becomes a sales talk.
+    - **What is kept.** Not the whole chat: a short note with what was learnt, the sources, what the owner decided and
+      what is still open. Only what the owner confirmed goes into the planning.
+    - **No back door.** If a lesson changes the owner's mind about an approved Charter or plan, it goes through the normal
+      reject or change step, never straight in.
+    - **Is it needed inside SteerMe?** Any AI chat can teach. SteerMe only adds something if the tutor knows the project
+      and the open question, and the result comes back by itself.
+
+    **Try it by hand first:** the hierarchy lesson ([phase 4](phase-4-planitarium-to-assembler.md), question 35) is the first
+    real case. Write down what helped and what was missing, then decide here.
+    Answer: _open_
+
 ## Build steps (draft)
 
 1. Personas: `griller` (= deep-planner model, grill prompt), `workshop-*` (3), `synthesizer`, `planner-b`.
@@ -149,3 +197,5 @@ Deciding whether the layers are worth keeping. That's for after the trial data.
 
 - 2026-12-08: drafted.
 - 2026-12-10: Spike added as a separate node (owner, during phase 3), questions 10–17.
+- 2026-12-14: question 18 (the Tutor: a lesson or catch-up session) added by the owner. An idea only, not discussed yet.
+  Same day: the owner likes it as something to call at any time, with a persona, a place in the UI, notes and files.

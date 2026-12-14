@@ -16,7 +16,7 @@ def answers(monkeypatch, *results: CallResult) -> list[tuple[str, str | None]]:
     """The adapters give these results in turn. Returns who was called, and with which session."""
     seen, queue = [], list(results)
 
-    def run(persona, access, prompt, cwd, session=None, previous=None):
+    def run(persona, access, prompt, cwd, session=None, previous=None, extras=()):
         seen.append((persona.name, session))
         return queue.pop(0)
 
@@ -46,11 +46,11 @@ def test_a_good_answer_needs_one_try(monkeypatch):
 def test_the_backup_is_tried_once(monkeypatch, kind):
     answers(monkeypatch, bad(kind), GOOD)
     done = call()
-    assert [a.persona.name for a in done.attempts] == ["builder", "backup-deepseek"] and done.result.ok
+    assert [a.persona.name for a in done.attempts] == ["builder", "backup-sonnet"] and done.result.ok
     assert any("fix" in w for w in done.warnings) == (kind == "model")
 
 
-@pytest.mark.parametrize("kind", ["auth", "refused"])
+@pytest.mark.parametrize("kind", ["auth", "refused", "setup"])
 def test_some_errors_wait_for_the_owner(monkeypatch, kind):
     answers(monkeypatch, bad(kind))
     done = call()
@@ -73,5 +73,5 @@ def test_when_the_backup_fails_too_both_reasons_are_given(monkeypatch):
 def test_the_backup_does_not_resume_the_first_tool_s_session(monkeypatch):
     seen = answers(monkeypatch, bad("quota"), GOOD)
     done = call(session="s1")
-    assert seen == [("builder", "s1"), ("backup-deepseek", None)]
+    assert seen == [("builder", "s1"), ("backup-sonnet", None)]
     assert any("earlier conversation" in w for w in done.warnings)

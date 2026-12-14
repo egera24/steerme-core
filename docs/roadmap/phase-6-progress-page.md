@@ -97,6 +97,35 @@
    (terminal, Windows notification, the page, the phone), and what a secret leak should trigger (stop the change,
    a reminder to rotate the key …).
    Answer: _open_
+10. **What the owner wants from the UI** (owner, 2026-12-12): see the workflow, what is running now, the agents'
+    answers and logs, and the progress; and run a **whiteboard session** inside SteerMe, maybe with a third-party
+    board built in. To be researched and discussed before this phase is built.
+    Not covered by the draft above: a live view of the running call, a reader for the call records and the log
+    (phase 3 already stores both), the Initial Prompt as a web form, and the whiteboard
+    ([phase 7](phase-7-optional-layers.md), questions 5 and 15, says files first).
+    First look (2026-12-12, search results only): [Excalidraw](https://www.npmjs.com/package/@excalidraw/excalidraw) is
+    MIT-licensed and comes as a React component; [tldraw](https://tldraw.dev/sdk-features/license-key) needs a licence
+    key in production. A React board doesn't fit question 1's recommendation (plain page, no build step), so questions 1
+    and 10 are settled together.
+    More detail (owner, 2026-12-14; **ideas to discuss, not decided**):
+    - **The workflow is visible**, with the current step highlighted, and there is a **progress bar**.
+    - **A console** with the INFO / WARN / ERROR messages and the runner's messages in general.
+    - **The current block says who is working:** is it an agent, and if so the profile (like `deep-planner`) **and** the real
+      model name, provider and effort level. The profile alone isn't enough, because a backup may have taken over.
+    - **At least two tabs:** "new project" (a new product from scratch, [phase 10](phase-10-product.md), question 12) and
+      "manage an existing project" (the normal pipeline, as built or planned).
+    - **The Tutor** can be part of the UI, to call at any time ([phase 7](phase-7-optional-layers.md), question 18).
+
+    To keep in mind for that talk (checked in the code, 2026-12-14):
+    - The log (phase 3, `src/steerme/log.py`) already has the three levels, so the console can read it.
+    - Model, provider, effort and "backup for whom" are stored per call, but only **after** the call ends. Showing who is
+      working *now* needs SteerMe to save the start of each call too, and the switch to a backup when it happens.
+    - What the progress bar counts is open: the number of tasks is only known after the Decomposer. One option: stages done
+      out of all stages, then tasks done out of all tasks inside Forge.
+    - Starting a project from a tab is an action, so it goes against question 5's recommendation (read-only first) and this
+      file's *Out of scope*. Settle it together with questions 3 (pages) and 5.
+
+    Answer: _open_
 
 ## Build steps (draft)
 
@@ -118,3 +147,6 @@ Editing anything from the UI.
 
 - 2026-12-08: drafted.
 - 2026-12-11: question 6 got the owner's direction (price history) and facts; question 8 added (RouteMe's upstream).
+- 2026-12-12: question 10 added (the owner's wishes for the UI, whiteboard included).
+- 2026-12-14: question 10 extended with the owner's ideas: highlighted workflow, progress bar, console, who is working
+  (model, provider, effort), two tabs. Ideas only, not discussed yet.

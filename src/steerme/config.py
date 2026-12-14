@@ -12,7 +12,7 @@ import yaml
 class Caps:
     rounds: int = 3  # coder <-> checks rounds per pass
     review_rounds: int = 1  # review -> fix passes
-    usd: float = 3.0
+    tokens: int | None = None  # every token the calls report, cache included. None = unlimited (owner, 2026-12-13)
     minutes: float = 60
 
 
@@ -53,7 +53,10 @@ def load_project(name: str, repo: str, clone: Path) -> Project:
     p.checks = [Check(**c) for c in raw.get("checks", [])]
     p.protected = raw.get("protected", p.protected)
     p.test_paths = raw.get("test_paths", p.test_paths)
-    p.caps = Caps(**raw.get("caps", {}))
+    caps = {k: v for k, v in (raw.get("caps") or {}).items() if k != "usd"}  # `usd` went; tokens replace it
+    if str(caps.get("tokens", "")).lower() in ("unlimited", "none", "null"):
+        caps["tokens"] = None  # "unlimited" in the file means no token cap
+    p.caps = Caps(**caps)
     p.personas = raw.get("personas") or {}
     p.ui_icons = raw.get("ui_icons") or []
     return p

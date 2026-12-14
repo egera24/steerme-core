@@ -9,7 +9,15 @@ of its blocks and only then moves on to **building**.
   stage names. Read the block's section before discussing it.
 - One file per phase (table below). Each has the blocks it covers, what's already decided, the open questions to
   discuss first (each with a recommendation), draft build steps, the done criteria and a log.
-- Whiteboard (visual overview): https://claude.ai/artifact/ArmmTMxhPKdC14mPn73U8D
+- Whiteboard (visual overview): https://claude.ai/artifact/ArmmTMxhPKdC14mPn73U8D. The link opens only for the owner.
+  **A Claude agent works on it through the artifact tools, never the link or a browser**: slug
+  `4fd547ee-41b2-4a2b-9114-5406b6a05abe`, read with `db_list` (`collection: elements`), `db_get` (`board/meta`,
+  `board/pages`), change with `db_write` and the type's rules (`describe_type`, type slug
+  `b4ef24ed-f310-48cd-8ab3-011fe096f376`). Short version: read the whole board first; change only what changes and keep
+  ids; give every new element its `page` (p1 overview, p2 phase 3, p3 phase 1, p4 phase 2, p5 all phases); claim the area
+  first; pin writes with `ifVersion`; leave the owner's layout alone. After editing, check the text fits its boxes: dump the
+  elements to a JSON file in the scratchpad and run `python scripts/check_whiteboard.py <file>` (no sign-in needed).
+  Other vendors' agents can't open it; whiteboard sessions are held by Claude.
 
 ## Status
 
@@ -18,7 +26,7 @@ of its blocks and only then moves on to **building**.
 | 0 | [Foundation](phase-0-foundation.md) | repo, rules, way of working | done |
 | 1 | [Local store (SQLite)](phase-1-store.md) | state + metrics (cross-cutting) | done |
 | 2 | [Personas + adapters](phase-2-personas.md) | personas, roles, tokens (cross-cutting) | done |
-| 3 | [Initial Prompt → Charter](phase-3-initial-prompt-to-charter.md) | Initial Prompt · Triage · Prompt Factory · Charter (you approve) | ready |
+| 3 | [Initial Prompt → Charter](phase-3-initial-prompt-to-charter.md) | Initial Prompt · Prompt Factory (with triage) · Charter (you approve) | building |
 | 4 | [Planitarium → Assembler](phase-4-planitarium-to-assembler.md) | Planitarium (you approve) · Decomposer · Forge · Guardian · Assembler | not started |
 | 5 | [Gatekeeper](phase-5-gatekeeper.md) | Gatekeeper: PR + CI · you merge | not started |
 | 9 | [Security](phase-9-security.md) | secrets · CI and GitHub checks · agent access (proposed before the trial) | not started |
@@ -26,6 +34,7 @@ of its blocks and only then moves on to **building**.
 | 6 | [Local progress page](phase-6-progress-page.md) | DAG view · metrics dashboard | not started |
 | 7 | [Optional layers](phase-7-optional-layers.md) | Agent Workshop · Devil's Advocate · Planitarium council · Spike | not started |
 | 8 | [Parallel + Sage](phase-8-parallel-and-sage.md) | parallel task groups · Sage | not started |
+| 10 | [Product](phase-10-product.md) | from an idea to a list of changes; an outer workflow around the pipeline (order open) | not started |
 
 Status values: `not started` → `discussing` → `ready` (questions answered, steps refined) → `building` →
 `review` (PR open) → `done` (merged).
@@ -39,6 +48,11 @@ Status values: `not started` → `discussing` → `ready` (questions answered, s
 | Anti-slop rules (`prompts/_rules.md`) | 2 (file), 3–4 (used by every prompt) |
 | Spec-driven (criteria name their test level) | 3 (Charter), 4 (Planitarium maps tasks to criteria) |
 | Hexagonal / ports & adapters guidance | 4 (planner + coder rules) |
+| Is the development approach (spec-driven, hexagonal) a given? | 4 (question 34), 10 (new products) |
+| The hierarchy of the work (topic, phase, change, task group, task): research and a lesson for the owner first | 4 (question 35), 10 |
+| Answer templates for the agents, in two tones | 4 (question 36), 5 (PR text) |
+| The Tutor: lessons for the owner, with the result kept (idea, place open) | 7 (question 18), first tried by hand in 4 (question 35) |
+| The UI: workflow, console, who is working, tabs | 6 (question 10), 10 (the "new project" tab) |
 | Failure path: park, retry, roll back | 1 (states), 4 (loops), 5 (CI) |
 | Docs update, release / versioning | 5 |
 | Security: leaked keys, CI and GitHub checks, agent access | 9 |

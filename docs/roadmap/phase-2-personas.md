@@ -288,6 +288,11 @@ Tests come first in every step.
 
 New pipeline layers; personas beyond the day-one four.
 
+## Changed after the phase
+
+- 2026-12-12 (owner): new persona set, backups and reviewer rule. They replace the answers to questions 3 and 7 and the
+  stage table's Sage line; see [DECISIONS](DECISIONS.md), "Personas". Built in phase 3, step 1.
+
 ## Log
 
 - 2026-12-08: drafted.
