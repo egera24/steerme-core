@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -14,12 +15,33 @@ def git(cwd: Path, *args: str, check: bool = True) -> str:
     return out.stdout
 
 
+def taken_numbers(clone: Path, key: str, base: str) -> set[int]:
+    """Numbers of project `key` that already exist as a `steer/<id>` branch (here or on GitHub) or as a `.steer/<id>/`
+    folder on the base branch. A lost database restarts the counter at 1; these numbers must not be handed out again.
+
+    If GitHub cannot be reached this is an error: a guess could hand out a number that is already used.
+    """
+    try:
+        git(clone, "fetch", "origin", base)
+        remote = git(clone, "ls-remote", "--heads", "origin", f"refs/heads/steer/{key}-*")
+    except RuntimeError as exc:
+        raise ValueError(f"cannot reach origin, so I cannot tell which ids are free: {exc}") from exc
+    names = [line.split("refs/heads/", 1)[1] for line in remote.splitlines() if "refs/heads/" in line]
+    names += git(clone, "branch", "--list", f"steer/{key}-*", "--format=%(refname:short)").split()
+    folders = git(clone, "ls-tree", "--name-only", f"origin/{base}", ".steer/")
+    names += [Path(line).name for line in folders.splitlines()]
+    found = (re.fullmatch(rf"(?:steer/)?{re.escape(key)}-(\d+)", name, re.IGNORECASE) for name in names)
+    return {int(m.group(1)) for m in found if m}
+
+
 class Worktree:
-    def __init__(self, clone: Path, root: Path, project: str, number: int, base: str = "main"):
+    """The branch `steer/<id>` and its folder `<root>/<id>` for one change, e.g. `steer/LAB-12`."""
+
+    def __init__(self, clone: Path, root: Path, change_id: str, base: str = "main"):
         self.clone = clone
         self.base = base
-        self.branch = f"steer/{number}"
-        self.path = root / f"{project}-{number}"
+        self.branch = f"steer/{change_id}"
+        self.path = root / change_id
 
     def prepare(self) -> Path:
         """Create the worktree from origin/<base>, or reuse it (and its work) if it exists."""
@@ -62,3 +84,13 @@ class Worktree:
     def remove(self) -> None:
         if self.path.exists():
             git(self.clone, "worktree", "remove", "--force", str(self.path), check=False)
+
+    def drop(self) -> None:
+        """Take an early change away: its folder, its branch here and its branch on GitHub, if it got there."""
+        pushed = bool(git(self.clone, "ls-remote", "--heads", "origin", f"refs/heads/{self.branch}").strip())
+        self.remove()  # asked first, so that a GitHub that cannot be reached leaves everything as it was
+        git(self.clone, "worktree", "prune", check=False)
+        if git(self.clone, "branch", "--list", self.branch).strip():
+            git(self.clone, "branch", "-D", self.branch)
+        if pushed:
+            git(self.clone, "push", "origin", "--delete", self.branch)

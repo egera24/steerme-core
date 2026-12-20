@@ -1,6 +1,6 @@
-provider: opencode
-vendor: deepseek
+tool: opencode
+lab: deepseek
 model: opencode-go/deepseek-v4.1-flash
 effort: high
-role: git
-timeout_min: 45
+role: read-only
+timeout_min: 20

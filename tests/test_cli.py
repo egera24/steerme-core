@@ -8,9 +8,14 @@ import sys
 
 import pytest
 from conftest import sh
+from samples import SECRETS, planted
 
-from steerme import __version__, cli, lock, store
+from steerme import __version__, cli, engine, lock, personas, records, store
 from steerme.adapters import base, claude, opencode
+from steerme.config import Config
+from steerme.worktree import Worktree, git
+
+TEAM = personas.load(Config.kit / "personas")
 
 
 def test_version(capsys):
@@ -35,21 +40,23 @@ def steer(capsys, *argv: str) -> str:
     return capsys.readouterr().out
 
 
-def use_agent(monkeypatch, code: str, provider=claude) -> list[tuple]:
+def use_agent(monkeypatch, code: str, tool=claude) -> list[tuple]:
     """Python stands in for the tool; the adapter's real parser reads what it prints. Returns what it was asked."""
     asked = []
 
-    def command(persona, access, prompt, session):
+    def command(persona, access, prompt, session, cwd, extras):
         asked.append((persona.name, access, session, prompt))
         return base.Command([sys.executable, "-c", code], prompt)
 
-    monkeypatch.setattr(provider, "command", command)
+    monkeypatch.setattr(tool, "command", command)
     return asked
 
 
 REPLY = {"type": "result", "result": "It adds numbers.", "num_turns": 2, "session_id": "sess-1",
          "usage": {"input_tokens": 100, "output_tokens": 7}}
-ANSWER = f"import json; print(json.dumps({REPLY!r}))"
+INIT = {"type": "system", "subtype": "init", "claude_code_version": "2", "tools": ["Read"], "mcp_servers": [],
+        "plugins": [], "skills": []}
+ANSWER = f"import json; print(json.dumps({INIT!r})); print(json.dumps({REPLY!r}))"
 
 
 @pytest.fixture
@@ -76,6 +83,42 @@ def test_a_change_from_start_to_close(lab, capsys):
     assert "approval" in steer(capsys, "stats")
 
 
+def start_worktree(repo, change_id="LAB-1"):
+    wt = Worktree(repo, engine.worktree_of(change_id).parent, change_id)
+    wt.prepare()
+    return wt
+
+
+def test_drop_removes_an_early_change_with_its_branch_and_worktree(lab, capsys):
+    wt = start_worktree(lab)
+    wt.push()
+    out = steer(capsys, "drop", "lab-1")
+    assert "LAB-1" in out and not wt.path.exists()
+    assert git(lab, "branch", "--list", "steer/LAB-1").strip() == ""
+    assert "steer/LAB-1" not in git(lab, "ls-remote", "--heads", "origin")
+    [change] = [c for c in steer(capsys, "changes").splitlines() if "LAB-1" in c]
+    assert "closed" in change and "cancelled" in change
+
+
+def test_drop_works_when_the_worktree_was_never_made(lab, capsys):
+    steer(capsys, "drop", "LAB-1")
+    assert "cancelled" in steer(capsys, "changes")
+
+
+def test_drop_refuses_a_change_past_the_charter(lab, capsys):
+    wt = start_worktree(lab)
+    steer(capsys, "change", "set", "LAB-1", "--stage", "planitarium")
+    with pytest.raises(SystemExit, match="past the Charter"):
+        cli.main(["drop", "LAB-1"])
+    assert wt.path.exists() and git(lab, "branch", "--list", "steer/LAB-1").strip()
+
+
+def test_drop_refuses_a_closed_change(lab, capsys):
+    steer(capsys, "change", "set", "LAB-1", "--outcome", "merged")
+    with pytest.raises(SystemExit, match="closed"):
+        cli.main(["drop", "LAB-1"])
+
+
 def test_call_records_one_row(lab, capsys, monkeypatch):
     use_agent(monkeypatch, ANSWER)
     assert "It adds numbers." in steer(capsys, "call", "LAB-1", "What does app.py do?")
@@ -83,8 +126,9 @@ def test_call_records_one_row(lab, capsys, monkeypatch):
     [row] = calls()
     assert (row["change_id"], row["stage"], row["persona"], row["role"]) == (
         "LAB-1", "initial-prompt", "fast-cheap", "read-only")
-    assert (row["provider"], row["model"], row["effort"], row["session_id"], row["turns"]) == (
-        "claude", "haiku", "medium", "sess-1", 2)
+    assert (row["tool"], row["lab"], row["provider"], row["model"], row["effort"], row["session_id"], row["turns"]) == (
+        "claude", "anthropic", "Anthropic", "haiku", "high", "sess-1", 2)
+    assert row["persona_sha"] == TEAM.get("fast-cheap").fingerprint and row["setup_sha"]
     assert (row["tokens_in"], row["tokens_out"], row["outcome"]) == (100, 7, "ok")
     assert row["run_id"] and row["started_at"] and len(row["prompt_sha"]) == len(hashlib.sha256().hexdigest())
     assert "What does app.py do?" not in json.dumps(row) and "It adds numbers." not in json.dumps(row)
@@ -232,12 +276,15 @@ def test_a_usage_limit_goes_to_the_backup_and_both_calls_are_recorded(lab, capsy
     use_agent(monkeypatch, "import sys; print('usage limit reached', file=sys.stderr); sys.exit(1)")
     part = {"type": "text", "text": "From the backup.", "messageID": "m"}
     use_agent(monkeypatch, f"import json; print(json.dumps({{'type': 'text', 'sessionID': 's2', 'part': {part!r}}}))",
-              provider=opencode)
+              tool=opencode)
+    monkeypatch.setattr(opencode, "setup", lambda *a: ({"version": "2"}, []))
     cli.main(["call", "LAB-1", "q"])
     out = capsys.readouterr()
-    assert "From the backup." in out.out and "trying backup-hy4" in out.err
+    assert "From the backup." in out.out and "trying backup-deepseek" in out.err
     assert [(r["persona"], r["outcome"], r["error"], r["fallback_from"]) for r in calls()] == [
-        ("fast-cheap", "quota", "quota", None), ("backup-hy4", "ok", None, "fast-cheap")]
+        ("fast-cheap", "quota", "quota", None), ("backup-deepseek", "ok", None, "fast-cheap")]
+    assert [(r["persona_sha"], r["provider"]) for r in calls()] == [
+        (TEAM.get("fast-cheap").fingerprint, "Anthropic"), (TEAM.get("backup-deepseek").fingerprint, "OpenCode Go")]
     assert "usage limit reached" not in json.dumps(calls())
 
 
@@ -247,3 +294,81 @@ def test_a_project_can_name_another_persona_and_its_icons(lab, capsys, monkeypat
     steer(capsys, "call", "LAB-1", "q")
     assert asked[0][0] == "deep-planner" and "Icon list: save" in asked[0][3]
 
+
+def test_a_call_that_loaded_something_personal_fails_and_waits_for_the_owner(lab, monkeypatch):
+    use_agent(monkeypatch, ANSWER.replace("'mcp_servers': []", "'mcp_servers': [{'name': 'my-server'}]"))
+    with pytest.raises(SystemExit, match="my-server"):
+        cli.main(["call", "LAB-1", "q"])
+    [row] = calls()
+    assert (row["outcome"], row["error"]) == ("failed", "setup") and row["setup_sha"]
+
+
+def test_the_personal_persona_may_load_everything(lab, capsys, monkeypatch):
+    use_agent(monkeypatch, ANSWER.replace("'skills': []", "'skills': ['mine']"))
+    assert "It adds numbers." in steer(capsys, "call", "LAB-1", "q", "--persona", "personal")
+
+
+def test_what_happens_to_a_change_is_logged(lab, capsys, monkeypatch):
+    use_agent(monkeypatch, ANSWER)
+    steer(capsys, "call", "LAB-1", "What is the secret plan?")
+    steer(capsys, "change", "set", "LAB-1", "--status", "parked", "--note", "a private note")
+    shown = steer(capsys, "log", "--change", "LAB-1")
+    assert "INFO  LAB-1 added" in shown and "fast-cheap" in shown and "WARN  LAB-1" in shown
+    assert not any(words in shown for words in ("secret plan", "It adds numbers", "private note"))
+
+
+def test_trouble_is_logged_without_the_tool_s_own_words(lab, capsys, monkeypatch):
+    use_agent(monkeypatch, "import sys; print('not logged in, my own words', file=sys.stderr); sys.exit(1)")
+    with pytest.raises(SystemExit, match="my own words"):  # shown once
+        cli.main(["call", "LAB-1", "q"])
+    shown = steer(capsys, "log", "--level", "warn")
+    assert "auth" in shown and "log in again" in shown and "my own words" not in shown
+
+
+def test_a_tool_that_must_not_start_is_logged(lab, capsys, monkeypatch):
+    def refuse(*a):
+        raise ValueError("the gate does not work")
+
+    monkeypatch.setattr(claude, "command", refuse)
+    with pytest.raises(SystemExit, match="gate"):
+        cli.main(["call", "LAB-1", "q"])
+    assert "the gate does not work" in steer(capsys, "log", "--level", "warn")
+
+
+def test_a_changed_project_folder_is_an_error_in_the_log(lab, capsys, monkeypatch):
+    use_agent(monkeypatch, f"open('new.txt', 'w').write('x')\n{ANSWER}")
+    with pytest.raises(SystemExit):
+        cli.main(["call", "LAB-1", "q"])
+    assert "changed the project folder" in steer(capsys, "log", "--level", "error")
+
+
+def test_a_crash_is_logged_by_place_and_a_typing_mistake_is_not(lab, capsys, monkeypatch):
+    with pytest.raises(SystemExit):
+        cli.main(["change", "set", "LAB-9", "--status", "running"])
+    assert "LAB-9" not in steer(capsys, "log")
+    monkeypatch.setattr(store, "list_changes", lambda *a: {}["what was in it"])
+    with pytest.raises(KeyError):
+        cli.main(["changes"])
+    shown = steer(capsys, "log", "--level", "error")
+    assert "KeyError" in shown and "test_cli.py" in shown and "what was in it" not in shown
+
+
+def test_every_attempt_has_its_record(lab, capsys, monkeypatch):
+    use_agent(monkeypatch, "import sys; print('usage limit reached', file=sys.stderr); sys.exit(1)")
+    use_agent(monkeypatch, "print('{}')", tool=opencode)
+    monkeypatch.setattr(opencode, "setup", lambda *a: ({}, []))
+    with pytest.raises(SystemExit):
+        cli.main(["call", "LAB-1", "What is this?"])
+    db = store.connect()
+    try:
+        first, second = (records.read(db, row["id"]) for row in calls())
+    finally:
+        db.close()
+    assert "What is this?" in first and "usage limit reached" in first and "What is this?" in second
+
+
+def test_a_masked_secret_is_reported_to_the_owner(lab, capsys, monkeypatch):
+    use_agent(monkeypatch, ANSWER.replace("It adds numbers.", planted("github-token")))
+    cli.main(["call", "LAB-1", "q"])
+    shown = capsys.readouterr().err
+    assert "github-token" in shown and SECRETS["github-token"] not in shown

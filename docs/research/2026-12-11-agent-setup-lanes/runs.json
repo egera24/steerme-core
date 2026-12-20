@@ -1,0 +1,68 @@
+[
+  {
+    "lane": "gemini-neon",
+    "label": "Gemini 4 Neon (high), Antigravity",
+    "ok": true,
+    "seconds": 606,
+    "exit": 0,
+    "tokens_in": 1221115,
+    "tokens_out": 32813,
+    "error": null,
+    "files_left_in_temp_folder": []
+  },
+  {
+    "lane": "opus",
+    "label": "Claude Opus 5.5 (high), Claude Code, no user setup",
+    "ok": true,
+    "seconds": 349,
+    "exit": 0,
+    "tokens_in": 1813616,
+    "tokens_out": 24545,
+    "error": null,
+    "files_left_in_temp_folder": []
+  },
+  {
+    "lane": "sonnet",
+    "label": "Claude Sonnet 5.5 (high), Claude Code, no user setup",
+    "ok": true,
+    "seconds": 299,
+    "exit": 0,
+    "tokens_in": 961335,
+    "tokens_out": 25228,
+    "error": null,
+    "files_left_in_temp_folder": []
+  },
+  {
+    "lane": "deepseek",
+    "label": "DeepSeek V4.1 Flash (high), OpenCode",
+    "ok": true,
+    "seconds": 340,
+    "exit": 0,
+    "tokens_in": 188697,
+    "tokens_out": 21185,
+    "error": null,
+    "files_left_in_temp_folder": []
+  },
+  {
+    "lane": "hy4",
+    "label": "Hy4 Flash (medium), OpenCode via RouteMe",
+    "ok": true,
+    "seconds": 196,
+    "exit": 0,
+    "tokens_in": 271204,
+    "tokens_out": 16462,
+    "error": null,
+    "files_left_in_temp_folder": []
+  },
+  {
+    "lane": "codex",
+    "label": "GPT-6 Luna (high), Codex CLI, no user config",
+    "ok": true,
+    "seconds": 157,
+    "exit": 0,
+    "tokens_in": 973731,
+    "tokens_out": 6693,
+    "error": null,
+    "files_left_in_temp_folder": []
+  }
+]

@@ -1,0 +1,6 @@
+tool: antigravity
+lab: google
+model: gemini-4-neon
+effort: high
+role: read-only
+timeout_min: 20

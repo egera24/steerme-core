@@ -1,12 +1,24 @@
-"""What every adapter shares: the command to start, the result of a call, and the kinds of error."""
+"""What every adapter shares: the command to start, the result of a call, the kinds of error, and a clean start.
+
+Each adapter has `command` (what to start), `parse` (the answer and its numbers) and `setup` (what the tool had loaded,
+and what of it should not have been there).
+"""
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
+import shutil
+import subprocess
 from dataclasses import dataclass, field
+from functools import cache
+from pathlib import Path
 
-# Reading actions of the knowledge base (never writing) that a read-only agent may use.
+from steerme.store import home
+
+# Reading actions of the knowledge base (never writing), for the `personal` setup; a clean start has no such server.
 KNOWLEDGE = ("ai_memory-search", "ai_memory-get_note", "ai_memory-list_notes")
 # What no agent may run, whatever its role (a fence against mistakes, not against an agent determined to get round it).
 # Patterns for a whole command line, `*` standing for anything.
@@ -30,7 +42,7 @@ class CallResult:
     text: str = ""
     ok: bool = False
     seconds: float = 0.0
-    error: str | None = None  # quota | outage | model | auth | refused | timeout | empty | other
+    error: str | None = None  # quota | outage | model | auth | refused | setup | timeout | empty | other
     status: int | None = None  # the provider's HTTP status, when it says
     model: str | None = None
     session_id: str | None = None
@@ -41,10 +53,48 @@ class CallResult:
     tokens_cache_write: int | None = None
     startup_tokens: int | None = None  # carried before any work: the first request's whole input
     ttft_ms: int | None = None
-    cost_usd: float | None = None
     totals: dict | None = None  # running totals of the session, for a tool that reports only those
     effort_ignored: bool = False
+    incomplete: bool = False  # stopped before the tool's last event: tokens read from the earlier ones, output too low
+    loaded: dict | None = None  # what the tool had loaded: version, tools, servers, skills, instruction files
+    raw: str = field(default="", repr=False)  # everything the tool sent: kept only as a masked record (records.py)
+    stderr: str = field(default="", repr=False)
     message: str = field(default="", repr=False)  # the tool's own error text: shown once, never stored
+
+
+def own_folder(tool: str) -> Path:
+    """The tool's settings folder that belongs to SteerMe instead of the owner."""
+    folder = (home() / "tools" / tool).resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def no_extras(tool: str, extras: tuple[Path, ...]) -> None:
+    if extras:
+        raise ValueError(f"extras ({', '.join(e.stem for e in extras)}) only work with Claude so far, not with {tool}")
+
+
+def instructions(cwd: Path) -> dict[str, str]:
+    """The project's own instruction files, each with a short code of its content."""
+    return {name: hashlib.sha256((cwd / name).read_bytes()).hexdigest()[:16]
+            for name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md") if (cwd / name).is_file()}
+
+
+def ask(argv: list[str], cwd: Path, env: dict[str, str] | None = None) -> str:
+    """The output of a short question to a tool about itself; empty when it does not answer."""
+    program = shutil.which(argv[0]) or argv[0]
+    try:
+        done = subprocess.run([program, *argv[1:]], cwd=cwd, env={**os.environ, **(env or {})}, timeout=30,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace")
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return done.stdout if done.returncode == 0 else ""
+
+
+@cache
+def version(tool: str) -> str:
+    return ask([tool, "--version"], Path.home()).strip()
 
 
 def events(text: str) -> list[dict]:

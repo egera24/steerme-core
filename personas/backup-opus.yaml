@@ -1,0 +1,6 @@
+tool: claude
+lab: anthropic
+model: opus
+effort: high
+role: read-only
+timeout_min: 20

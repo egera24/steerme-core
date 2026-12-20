@@ -22,8 +22,8 @@ def rows(db, table):
 
 
 def call(db, change_id, **over):
-    fields = {"stage": "forge", "persona": "reviewer", "provider": "anthropic", "run_id": "r1",
-              "session_id": "s1", "seconds": 2.0, "tokens_in": 10, "tokens_out": 5, "outcome": "ok",
+    fields = {"stage": "forge", "persona": "reviewer", "tool": "claude", "lab": "anthropic", "provider": "Anthropic",
+              "run_id": "r1", "session_id": "s1", "seconds": 2.0, "tokens_in": 10, "tokens_out": 5, "outcome": "ok",
               "prompt_sha": "abc", "started_at": "2026-12-08T10:00:00+00:00"} | over
     store.record_call(db, change_id, **fields)
 
@@ -33,7 +33,7 @@ def test_connect_creates_the_tables_once(tmp_path):
     store.connect(path).close()
     conn = store.connect(path)  # a second start must not migrate again
     names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    assert {"projects", "changes", "groups", "tasks", "calls", "interventions", "events"} <= names
+    assert {"projects", "changes", "groups", "tasks", "calls", "interventions", "events", "findings"} <= names
     assert conn.execute("PRAGMA user_version").fetchone()[0] == len(store.MIGRATIONS)
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
 
@@ -57,6 +57,22 @@ def test_ids_are_never_reused(db):
     for table in ("events", "changes"):
         db.execute(f"DELETE FROM {table}")
     assert store.add_change(db, "LAB", "b") == "LAB-2"
+
+
+def test_numbers_that_exist_elsewhere_are_skipped(db):
+    """After a lost database the counter restarts at 1, but LAB-1 and LAB-3 still have branches or folders."""
+    assert store.add_change(db, "LAB", "a", taken={1, 3}) == "LAB-2"
+    assert store.add_change(db, "LAB", "b", taken={1, 3}) == "LAB-4"  # LAB-3 is skipped, and not handed out later
+    assert store.add_change(db, "LAB", "c") == "LAB-5"
+
+
+def test_a_run_of_taken_numbers_is_skipped_whole(db):
+    assert store.add_change(db, "LAB", "a", taken={1, 2, 3, 4}) == "LAB-5"
+
+
+def test_only_changes_up_to_the_charter_are_early(db):
+    early = [s for s in store.STAGES if store.is_early(s)]
+    assert early == ["initial-prompt", "prompt-factory", "agent-workshop", "devils-advocate", "charter"]
 
 
 def test_a_key_or_name_cannot_be_used_twice(db, tmp_path):
@@ -108,7 +124,7 @@ def test_a_human_checkpoint_records_the_wait(db):
     change_id = store.add_change(db, "LAB", "x")
     store.set_state(db, change_id, status="human-checkpoint", note="approve the spec")
     [open_one] = rows(db, "interventions")
-    assert open_one["asked_at"] and open_one["answered_at"] is None and open_one["kind"] is None
+    assert open_one["asked_at"] and open_one["answered_at"] is None and open_one["kind"] == "approval"
 
     store.set_state(db, change_id, status="running")
     [done] = rows(db, "interventions")
@@ -170,3 +186,63 @@ def test_intervention_stats(db):
     [done, waiting] = store.intervention_stats(db, change=change_id)
     assert (done["key"], done["count"]) == ("approval", 1) and done["wait_seconds"] >= 0
     assert (waiting["key"], waiting["count"], waiting["wait_seconds"]) == ("still open", 1, None)
+
+
+def test_an_older_database_keeps_its_rows(tmp_path):
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    for script in store.MIGRATIONS[:2]:
+        for statement in script.split(";"):
+            old.execute(statement)
+    old.execute("PRAGMA user_version = 2")
+    old.execute("INSERT INTO projects VALUES ('LAB', 'lab', '.', 2, 'then')")
+    old.execute("INSERT INTO changes VALUES ('LAB-1', 'LAB', 1, NULL, 'x', 'triage', 'queued', NULL, 'then', 'then')")
+    old.execute("INSERT INTO calls (change_id, stage, provider, run_id, started_at, seconds, outcome, cost_usd) "
+                "VALUES ('LAB-1', 'triage', 'claude', 'r', 'then', 1, 'ok', 0.5)")
+    old.execute("INSERT INTO sessions VALUES ('s', 'LAB-1', NULL, 'p', 'codex', 'read-only', '.', NULL, 'then', "
+                "'then', 'open')")
+    old.commit()
+    old.close()
+    conn = store.connect(path)
+    [row], [session] = rows(conn, "calls"), rows(conn, "sessions")
+    conn.close()
+    assert (row["tool"], row["lab"], row["provider"], row["persona_sha"], row["setup_sha"]) == (
+        "claude", None, None, None, None)
+    assert "cost_usd" not in row and session["tool"] == "codex"
+
+
+def test_a_setup_is_stored_once(db):
+    one = store.save_setup(db, {"version": "1", "tools": ["Read"]})
+    assert store.save_setup(db, {"tools": ["Read"], "version": "1"}) == one
+    assert store.save_setup(db, {"version": "2", "tools": ["Read"]}) != one
+    assert len(rows(db, "setups")) == 2
+
+
+def test_a_stop_says_what_it_waits_for_and_the_wait_is_timed(db):
+    change = store.add_change(db, "LAB", "x")
+    assert store.open_intervention(db, change) is None
+    store.set_state(db, change, status="human-checkpoint", note="which database?", ask="answer")
+    waiting = store.open_intervention(db, change)
+    assert (waiting["kind"], waiting["note"]) == ("answer", "which database?")
+    assert [(r["id"], r["status"], r["kind"]) for r in store.stopped(db)] == [(change, "human-checkpoint", "answer")]
+    store.set_state(db, change, status="running", kind="answer")
+    assert store.open_intervention(db, change) is None and store.stopped(db) == []
+    row = db.execute("SELECT kind, answered_at FROM interventions").fetchone()
+    assert row["kind"] == "answer" and row["answered_at"]
+
+
+def test_a_park_waits_to_be_unparked_and_a_wait_for_what_the_owner_does_is_checked(db):
+    change = store.add_change(db, "LAB", "x")
+    store.set_state(db, change, status="parked", note="a cap")
+    assert store.open_intervention(db, change)["kind"] == "unpark"
+    with pytest.raises(ValueError, match="ask"):
+        store.set_state(db, change, status="running", kind="unpark", ask="coffee")
+    with pytest.raises(ValueError, match="only applies"):
+        store.set_state(db, change, stage="charter", ask="answer")
+
+
+def test_a_call_may_be_marked_incomplete(db):
+    change = store.add_change(db, "LAB", "x")
+    call = store.record_call(db, change, stage="charter", run_id="r", started_at="then", seconds=1.0, outcome="timeout",
+                             incomplete=1)
+    assert db.execute("SELECT incomplete FROM calls WHERE id = ?", (call,)).fetchone()[0] == 1

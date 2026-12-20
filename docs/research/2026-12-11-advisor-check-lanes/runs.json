@@ -1,0 +1,35 @@
+[
+  {
+    "lane": "gemini-neon",
+    "label": "Gemini 4 Neon (high), Antigravity",
+    "ok": true,
+    "seconds": 505,
+    "exit": 0,
+    "tokens_in": 814618,
+    "tokens_out": 28163,
+    "error": null,
+    "files_left_in_temp_folder": []
+  },
+  {
+    "lane": "codex",
+    "label": "GPT-6 Luna (high), Codex CLI, no user config",
+    "ok": true,
+    "seconds": 127,
+    "exit": 0,
+    "tokens_in": 342607,
+    "tokens_out": 5936,
+    "error": null,
+    "files_left_in_temp_folder": []
+  },
+  {
+    "lane": "deepseek",
+    "label": "DeepSeek V4.1 Flash (high), OpenCode",
+    "ok": true,
+    "seconds": 315,
+    "exit": 0,
+    "tokens_in": 122399,
+    "tokens_out": 29634,
+    "error": null,
+    "files_left_in_temp_folder": []
+  }
+]

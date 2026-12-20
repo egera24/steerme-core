@@ -1,0 +1,7 @@
+tool: claude
+lab: anthropic
+model: sonnet
+effort: high
+role: read-only
+timeout_min: 20
+fallback: backup-deepseek
