@@ -427,6 +427,29 @@ Added 2026-12-11 by the owner, from the [watchdog research](../research/2026-12-
 
     Answer: _open_
 
+### Carried over from phase 3
+
+Deferred from the phase 3 review and lab run (2026-12-20, owner) so PR 4 could merge cleanly without losing them:
+
+37. **Settling a gap from a rejection note** (from PR 4 review): the Charter lists how each gap was settled
+    (`project`, `asked` with a `Q-n`, `assumption` with an `A-n`). When the owner's rejection note removes an
+    assumption and directly states what to do, there is no honest way to record that.
+    *Rec:* add a fourth source `rejection` with the rejection number as its reference (`R-1`), checked by a script
+    against the owner's rejection notes.
+    Answer: _open_
+38. **Fixing the form after the Prompt Factory** (from PR 4 review; phase 3 question 32, point 3: "a wrong request is
+    fixed in the form, and the change starts again from there"): today `steer form` refuses a change past the Initial
+    Prompt and points to `steer reject`, which edits the Charter only.
+    *Rec:* let `steer form` reopen the form until the Charter is approved, send the change back to the Initial Prompt,
+    and keep the owner's earlier answers only where their gap still exists.
+    Answer: _open_
+39. **Drive-letter-free off-PC backup** (owner request, 2026-12-14): Google Drive moved from `D:` to `G:`, showing
+    that relying on a synced drive letter is fragile. Upload the encrypted backup directly to Google Drive (its API, by
+    folder id or name) instead of writing into a synced folder. Decide here which phase owns it (e.g. phase 4, 6 or 9).
+    *Rec:* keep the synced-folder backup working for now and schedule the Drive API upload in phase 6 or phase 9 (since
+    it introduces OAuth credentials).
+    Answer: _open_
+
 ## Build steps (draft)
 
 - Naming (2026-12-09, from phase 3): the existing prompts `planner.md`, `coder.md` and `reviewer.md` become

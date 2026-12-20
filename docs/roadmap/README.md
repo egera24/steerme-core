@@ -26,7 +26,7 @@ of its blocks and only then moves on to **building**.
 | 0 | [Foundation](phase-0-foundation.md) | repo, rules, way of working | done |
 | 1 | [Local store (SQLite)](phase-1-store.md) | state + metrics (cross-cutting) | done |
 | 2 | [Personas + adapters](phase-2-personas.md) | personas, roles, tokens (cross-cutting) | done |
-| 3 | [Initial Prompt → Charter](phase-3-initial-prompt-to-charter.md) | Initial Prompt · Prompt Factory (with triage) · Charter (you approve) | building |
+| 3 | [Initial Prompt → Charter](phase-3-initial-prompt-to-charter.md) | Initial Prompt · Prompt Factory (with triage) · Charter (you approve) | review |
 | 4 | [Planitarium → Assembler](phase-4-planitarium-to-assembler.md) | Planitarium (you approve) · Decomposer · Forge · Guardian · Assembler | not started |
 | 5 | [Gatekeeper](phase-5-gatekeeper.md) | Gatekeeper: PR + CI · you merge | not started |
 | 9 | [Security](phase-9-security.md) | secrets · CI and GitHub checks · agent access (proposed before the trial) | not started |
