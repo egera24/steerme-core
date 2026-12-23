@@ -1,7 +1,11 @@
-# Phase 4: Planitarium → Decomposer → Forge → Guardian → Assembler
+# Phase 4b: Planitarium → Decomposer → Forge → Guardian → Assembler
 
-**Status:** not started · **Depends on:** 3 · **Stages:** Planitarium (you approve the plan) · Decomposer · Forge ·
+**Status:** not started · **Depends on:** 4a · **Stages:** Planitarium (you approve the plan) · Decomposer · Forge ·
 Guardian · Assembler
+
+Split on 2026-12-23 (owner) into [phase 4a](phase-4a-live-harness.md) (live harness, watchdog and `steer doctor`), this
+phase (the five coding stages), and [phase 4c](phase-4c-replanning-and-exam.md) (re-planning and model exam). Question
+numbers here are kept, with pointers where an item moved, so earlier references still land in the right place.
 
 ## Goal
 
@@ -26,9 +30,9 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
   the [orchestrator research](../research/2026-12-11-orchestrator.md)): are we still building what was approved? It's
   part of the group review, not a separate AI call.
 - No orchestrator agent, no Advisor, no second model that checks the plan (2026-12-11, owner).
-- A **watchdog script**, a fixed **result block** at the end of every Forge task, and a **second Guardian step** for the
-  coder's decisions (2026-12-11, owner, after the [watchdog research](../research/2026-12-11-watchdog.md)): questions 7, 8, 10, 29
-  and 30.
+- A **watchdog script** (built in [phase 4a](phase-4a-live-harness.md), question 8), a fixed **result block** at the end of
+  every Forge task, and a **second Guardian step** for the coder's decisions (2026-12-11, owner, after the
+  [watchdog research](../research/2026-12-11-watchdog.md)): questions 7, 8, 10 and 30.
 
 ## Discuss first
 
@@ -46,7 +50,7 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
    may change one with a one-line reason and logs it, but never leaves an AC untested. If the planner finds an AC
    impossible, it proposes a Charter amendment instead of drifting. Tasks, test names and the Guardian's verdict all
    point to AC IDs (`AC-3: PASS / FAIL / UNVERIFIED` with evidence; any FAIL names a concrete failing case).
-   See also question 21 (assumptions and contracts in the plan).
+   See also [phase 4c](phase-4c-replanning-and-exam.md), question 1 (assumptions and contracts in the plan).
    From question 3 (2026-12-13): the groups move out of the plan into the Decomposer's own output. Still open: whether the
    plan lists the tasks, or the Decomposer cuts them too.
    Answer, in part (2026-12-13, owner, against the recommendation): **the plan stays free.** It doesn't fix the main functions
@@ -97,7 +101,7 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
    provider. Revisit if the metrics show heavy re-reading.
    *Decided in phase 2 (2026-12-08):* one session per task, resumed after a failed check. Still open here: does a
    review fix resume that session, and what counts as a "long wait"?
-   From question 29 (2026-12-11): after a loop the next call starts fresh with a short note; after a hang or an outage the
+   From [phase 4a](phase-4a-live-harness.md), question 8 (2026-12-11): after a loop the next call starts fresh with a short note; after a hang or an outage the
    same session goes on.
    Answer: _open_
 7. **Loop per task:**
@@ -106,7 +110,7 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
    - each task ends with a commit on the group branch (the runner commits unless the persona has the `git` role).
 
    *Rec:* as listed.
-   Answer (2026-12-11, owner, in part): at most 3 rounds, then park. The watchdog (question 29) works inside each call as
+   Answer (2026-12-11, owner, in part): at most 3 rounds, then park. The watchdog ([phase 4a](phase-4a-live-harness.md), question 8) works inside each call as
    well. Still open: the rest of the list.
    Added (2026-12-13, owner, question 33): each task starts with the tests for its Charter criteria, then the code. The runner
    checks that the new tests fail on the old code. To settle: changes where that can't work (refactoring, docs), and new
@@ -134,7 +138,7 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
     narrative or handoffs.
     *Rec:* as listed (RULES.md #2).
     From the drift decision (2026-12-11): to see drift, it also needs the Charter's goal and scope (in and out), not
-    only the ACs. Open: a drift finding blocks like any other, or goes to the escalation ladder (question 22)?
+    only the ACs. Open: a drift finding blocks like any other, or goes to the escalation ladder ([phase 4c](phase-4c-replanning-and-exam.md), question 2)?
     Answer (2026-12-11, owner, in part): **two steps** ([watchdog research](../research/2026-12-11-watchdog.md)). First the review as
     listed, without anything the coder wrote. Once its findings are saved, it gets the `decided` lines of the group's tasks
     and checks each against the Charter and the plan. It may add findings, and withdraw one only with evidence from the
@@ -153,7 +157,7 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
     Answer: _open_
 13. **Conflicts:** the builder gets one try to resolve them, then the change parks.
     *Rec:* as listed. Conflicts should be rare because groups own disjoint files.
-    See question 28: a conflict about meaning, not text, may become a re-plan instead of a park.
+    See [phase 4c](phase-4c-replanning-and-exam.md), question 8: a conflict about meaning, not text, may become a re-plan there instead of a park.
     Answer: _open_
 14. **Integration checks:**
     - all checks + end-to-end;
@@ -179,16 +183,8 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
     per-project exceptions), running new tests against the old code, and for UI projects a browser test of the icon
     list.
     Answer: _open_
-18. **Testing the reviewer** (2026-12-08): research puts AI review quality low on real and large changes. How do we
-    know Guardian catches anything?
-    *Rec:* a small set of planted problems, run whenever the reviewer's model or prompt changes, and keep group diffs
-    small.
-    From phase 2 (2026-12-12): the reviewer is now Gemini 4 Neon with Opus as backup, so run the set on both.
-    Answer: _open_
-19. **Deleting session files** (2026-12-08, [lifecycle report](../research/2026-12-08-session-lifecycle.md)): they hold
-    everything the agent read and printed. How long are they kept, and who deletes them?
-    *Rec:* decide once the store tracks sessions; keep failed ones longer than successful ones.
-    Answer: _open_
+18. **Testing the reviewer:** moved to [phase 4c](phase-4c-replanning-and-exam.md), question 10.
+19. **Deleting session files:** moved to [phase 4c](phase-4c-replanning-and-exam.md), question 9.
 
 20. **Checks the runner makes around a stage** (from the phase 2 build, 2026-12-09): an `edit` call can still commit
     with an unusual command, so compare HEAD before and after; check that an answer holds what the stage asked for
@@ -205,114 +201,20 @@ Groups run **one after another** in this phase; parallel comes in phase 8.
 
 ### Across the stages: going back to the plan (re-planning)
 
-Added 2026-12-11 by the owner, from the [re-planning research](../research/2026-12-11-replanning.md) (a five-model
-council, then five research lanes). Today a plan that turns out wrong mid-change can only park the change. The owner's
-hypothesis was "review the whole integration plan after every plan and every structural issue, but keep the parts
-that already work". The research supports keeping finished work, but not a whole-plan review every time: "after
-every plan" repeats the plan approval, and most problems touch only one or two groups.
+Moved to [phase 4c](phase-4c-replanning-and-exam.md), questions 1–8 (so this phase builds and proves the straight coding
+pipeline first):
+21. **Assumptions and contracts in the plan:** moved to [phase 4c](phase-4c-replanning-and-exam.md), question 1.
+22. **Escalation ladder (`L0–L4`):** moved to [phase 4c](phase-4c-replanning-and-exam.md), question 2.
+23. **A re-plan is a delta (`plan v2`):** moved to [phase 4c](phase-4c-replanning-and-exam.md), question 3.
+24. **Finished groups after a re-plan:** moved to [phase 4c](phase-4c-replanning-and-exam.md), question 4.
+25. **Plan version in the store:** moved to [phase 4c](phase-4c-replanning-and-exam.md), question 5.
+26. **Limits on re-planning:** moved to [phase 4c](phase-4c-replanning-and-exam.md), question 6.
+27. **Check after each group, even when nothing failed:** moved to [phase 4c](phase-4c-replanning-and-exam.md), question 7.
+28. **Conflicts about meaning in the Assembler:** moved to [phase 4c](phase-4c-replanning-and-exam.md), question 8.
 
-21. **Assumptions and contracts in the plan** (extends question 1): the plan also lists
-    - the assumptions it depends on (`PA-1 …`), and the Charter assumptions (`A-n`) it relies on;
-    - the interfaces between task groups ("contracts": what one group provides and another uses), each with a
-      contract test that the providing group writes.
+### Forge: watching and asking inside a task
 
-    The result block names the assumptions its task relied on.
-    *Rec:* yes, for changes with 2 or more groups; skip contracts for one-group changes. Without this, the runner
-    can't tell which finished work a failed assumption affects. Separate files alone don't make groups independent.
-    *Rec (revised 2026-12-13, after the owner's "the plan stays free", question 1):* assumptions yes, contracts not in this
-    phase. Groups run one after another here, so a later group reads the finished code of the earlier one. Parallel groups
-    (phase 8) need some agreement between them; raise it there.
-    Answer: _open_
-22. **Escalation ladder:** every problem found after the plan is approved gets a level:
-    - **L0** fix inside the task (Forge's rounds, as today);
-    - **L1** repair one group (its inputs, outputs and contracts stay the same);
-    - **L2** re-plan the integration (a shared interface, several groups, or the same root cause in 2 groups);
-    - **L3** amend the Charter (a criterion is impossible, untestable or must change);
-    - **L4** stop and re-charter.
-
-    Who decides the level: fixed rules first (a contract test fails, the same failure twice, a task needs a file
-    outside its group, a criterion has no feasible test, Guardian marks a finding as design-level). For unclear
-    cases, an AI on a different model than the builder proposes a level. It may only raise a level, never lower
-    one a rule set.
-    *Rec:* as listed. L0 and L1 run without you and are logged; you're asked from L2 up. You decide value, scope and
-    risk, never the technical level.
-    Answer: _open_
-23. **A re-plan is a delta:** the new plan version (`plan v2`) replaces `plan v1`, which is kept and marked
-    superseded, never edited. You see one screen in plain words: what broke and why, which criteria and groups are
-    affected, what stays, and 2–3 options with their cost.
-    *Rec:* a light repair (one model, delta only) for L1. The full Planitarium for L2 and up and for Charter changes,
-    with the council once phase 7 has it. The re-plan is reviewed by a different model from the original planner, so
-    it doesn't defend its own mistake.
-    Answer: _open_
-24. **Finished groups after a re-plan:** each gets a label:
-    - **keep:** outside the affected part, and still green on the new integration branch against the (amended)
-      criteria;
-    - **re-verify:** inside the affected part, or resting on a failed assumption; rerun its tests, contract tests
-      and Guardian;
-    - **rework:** conflicts with the new plan; its branch is the starting point;
-    - **discard:** wrong approach; its tests and notes are saved.
-
-    A Guardian approval from an older plan version counts as history, not as approval.
-    *Rec:* as listed. Discarding work you already approved needs your yes.
-    Answer: _open_
-25. **Plan version in the store:** calls, tasks and commits carry the plan version they ran under. When a re-plan is
-    approved, work still running on the old version is stopped at the next task boundary if it's affected; unaffected
-    groups go on.
-    *Rec:* yes, record the version now. Stopping running work matters from phase 8 (parallel groups), so note it
-    there too.
-    Answer: _open_
-26. **Limits on re-planning:**
-    - at most 2 re-plans per change;
-    - each needs a new root cause;
-    - only at task or group boundaries;
-    - a re-plan may never lower or drop a criterion to get out of a loop (that's an L3 for you).
-
-    When a limit is hit, the change parks with a one-page memo (what was tried, what's blocked, the options) and
-    offers re-charter as the next step.
-    *Rec:* as listed. The numbers are a starting point; the research found no evidence for exact values. Revisit
-    them with trial data.
-    Answer: _open_
-27. **Check after each group, even when nothing failed:** rerun the contract tests, check the plan's assumptions and
-    that every criterion still has a feasible test.
-    *Rec:* yes, automatic and cheap. It reaches you only if it finds something (then it's an L1–L3 event). The lanes
-    split on this: one called it wasted tokens on healthy runs, three recommend it.
-    Answer: _open_
-28. **Conflicts about meaning in the Assembler** (changes question 13): a merge conflict that is only text gets the
-    builder's one try, as today. A conflict where two groups changed the same thing in incompatible ways becomes an L2
-    re-plan instead of a park.
-    *Rec:* yes. Telling the two apart is the builder's first step; if unsure, treat it as L2.
-    Answer: _open_
-
-### Forge: watching a running call
-
-Added 2026-12-11 by the owner, from the [watchdog research](../research/2026-12-11-watchdog.md).
-
-29. **The watchdog:** a script that reads the agent's live event stream.
-
-    | Sign | Starting limit | What happens |
-    |---|---|---|
-    | Same action, same result, in a row | 3 times | Warn once; at the next repeat, stop |
-    | Same test fails, files unchanged | 3 times | Warn once; at the next repeat, stop |
-    | Same test fails despite edits | 5 times | Warn once; at the next repeat, stop |
-    | Model silent, no command running | 5 min | Stop |
-    | One command running | 10 min; the project's tests keep their own limit (15 min today) | Stop |
-    | Task limit on time or tokens | as set | Stop |
-    | Usage limit, outage, PC asleep | – | Clock pauses; if it lasts, park as "not the agent's fault" |
-    | Two actions alternating, files back to an earlier state, number of steps, no file change for 20 min, CPU, commits | – | Log only, judged after the lab run |
-
-    Claude's "still running" lines don't count as activity. After a trip:
-    - clean stop through the tool's own channel; if it isn't finished in 10 seconds, hard stop as today;
-    - once everything has ended: a "wip" commit on the group's own branch after a secret check, removed or squashed before
-      the Guardian looks;
-    - park, with one screen: what tripped, the last actions (secrets masked), what changed, and two choices: go on in the
-      same session (suggested after a hang or an outage) or start fresh with a short note (suggested after a loop).
-
-    Answer (2026-12-11, owner): as listed. The numbers are starting values; no study gives proven ones, so the lab run tunes
-    them.
-    The PC itself running out of memory or freezing is a separate topic: phase 9, question 10.
-    Still open: how long a pause may last before it parks; how much extra a resume gets after a task limit was hit; whether
-    a watchdog stop counts as one of the 3 rounds; the time limits don't fit together yet (a builder call may take 45 min,
-    the lab project allows 30 per task, the default is 60).
+29. **The watchdog:** moved to [phase 4a](phase-4a-live-harness.md), question 8 (built and tested there before Forge runs).
 30. **A question in the middle of a task:**
     Answer (2026-12-11, owner): the coder looks in the Charter and the plan first. If they don't settle it, it ends as
     `blocked` and the owner answers; no other AI does. The prompt says that "blocked" is a good result, and when to use it:
@@ -321,25 +223,8 @@ Added 2026-12-11 by the owner, from the [watchdog research](../research/2026-12-
 
 ### Comparing models and effort levels
 
-31. **A small exam of our own** (owner, 2026-12-12): is high better than medium, now and for later model changes, without
-    burning many tokens?
-    Found: `_archive/steerme-benchmark` (private, v0.1.0) has 8 small coding tasks with hidden tests and 2 "should refuse"
-    tasks. They are easy: in EXP-004 both cheap reviewers caught all five planted bugs, so strong models would probably
-    all score full marks. Its own README calls it directional: a difference of a couple of tasks is noise.
-    *Rec:*
-    - **When:** at the end of this phase, once Forge and Guardian work. Testing models outside the pipeline would measure
-      something else.
-    - **What:** 6–8 tasks: the harder half of the old set plus a few real lab changes, and for the reviewer the planted
-      bugs of question 18 plus some clean changes (to count false alarms).
-    - **How:** one thing changes at a time (effort, model or prompt). Scores come from hidden tests, not from an AI's
-      opinion: tasks passed, rounds needed, tokens, time.
-    - **Cost:** run one task first, work out the total from it, and show the owner before the rest. A fixed token limit
-      stops the run. Earlier results are kept, so a new candidate runs alone while tasks, prompts and tool versions are
-      unchanged.
-    - **Reading it:** a tie means the cheaper setting wins. Only a clear gap counts; a close one is repeated or left open.
-    - **First comparison:** Opus or Sonnet, high against medium. DeepSeek Flash has no medium (low or high).
-    - Phase 8 uses the same exam for prompt changes, together with the replay of past changes.
-    Answer: _open_
+31. **A small exam of our own:** moved to [phase 4c](phase-4c-replanning-and-exam.md), question 11 (run there once Forge and
+    Guardian work).
 
 ### Safeguards against conflicts
 
@@ -357,7 +242,7 @@ Added 2026-12-11 by the owner, from the [watchdog research](../research/2026-12-
     - **Two changes in the same project at once:** today's lock only stops two runs of the *same* change. Warn, or let
       the second one wait, when both plan to touch the same files.
     - Not caught by any of these: two groups that touch different files but contradict each other in meaning. That is
-      for the contract tests (question 21) and question 28.
+      for the contract tests and meaning conflicts ([phase 4c](phase-4c-replanning-and-exam.md), questions 1 and 8).
     Answer: _open_
 
 ### A separate QA agent
@@ -368,7 +253,7 @@ Added 2026-12-11 by the owner, from the [watchdog research](../research/2026-12-
     code**. The evidence is for not seeing the code, not for the different model. DeepSeek would add it, Codex would try
     it, Gemini would let Forge write the tests first and wait.
     *Rec:* a trial: writing the tests is its own step with its own persona, only text, run by the runner; compare the
-    builder's model with another one in the exam of question 31, and keep it only if it earns its cost. Plus the program
+    builder's model with another one in the exam of [phase 4c](phase-4c-replanning-and-exam.md), question 11, and keep it only if it earns its cost. Plus the program
     check that new tests fail on the old code (question 17).
     The tests would come after the plan approval, and the plan would have to fix the names, inputs and results they use; in
     the studies the task description gave those.
@@ -429,26 +314,10 @@ Added 2026-12-11 by the owner, from the [watchdog research](../research/2026-12-
 
 ### Carried over from phase 3
 
-Deferred from the phase 3 review and lab run (2026-12-20, owner) so PR 4 could merge cleanly without losing them:
-
-37. **Settling a gap from a rejection note** (from PR 4 review): the Charter lists how each gap was settled
-    (`project`, `asked` with a `Q-n`, `assumption` with an `A-n`). When the owner's rejection note removes an
-    assumption and directly states what to do, there is no honest way to record that.
-    *Rec:* add a fourth source `rejection` with the rejection number as its reference (`R-1`), checked by a script
-    against the owner's rejection notes.
-    Answer: _open_
-38. **Fixing the form after the Prompt Factory** (from PR 4 review; phase 3 question 32, point 3: "a wrong request is
-    fixed in the form, and the change starts again from there"): today `steer form` refuses a change past the Initial
-    Prompt and points to `steer reject`, which edits the Charter only.
-    *Rec:* let `steer form` reopen the form until the Charter is approved, send the change back to the Initial Prompt,
-    and keep the owner's earlier answers only where their gap still exists.
-    Answer: _open_
-39. **Drive-letter-free off-PC backup** (owner request, 2026-12-14): Google Drive moved from `D:` to `G:`, showing
-    that relying on a synced drive letter is fragile. Upload the encrypted backup directly to Google Drive (its API, by
-    folder id or name) instead of writing into a synced folder. Decide here which phase owns it (e.g. phase 4, 6 or 9).
-    *Rec:* keep the synced-folder backup working for now and schedule the Drive API upload in phase 6 or phase 9 (since
-    it introduces OAuth credentials).
-    Answer: _open_
+Moved to [phase 4a](phase-4a-live-harness.md), questions 10–12:
+37. **Settling a gap from a rejection note:** moved to [phase 4a](phase-4a-live-harness.md), question 10.
+38. **Fixing the form after the Prompt Factory:** moved to [phase 4a](phase-4a-live-harness.md), question 11.
+39. **Drive-letter-free off-PC backup:** moved to [phase 4a](phase-4a-live-harness.md), question 12.
 
 ## Build steps (draft)
 
@@ -462,11 +331,8 @@ Deferred from the phase 3 review and lab run (2026-12-20, owner) so PR 4 could m
    into integration; AC-coverage check; a conflict leading to park.
 3. `src/steerme/plan.py` and `src/steerme/build.py`, using `gates.py` (`verify`, `parse_review`, `Budget`). The
    round and review-round limits (`Caps.rounds`, `Caps.review_rounds`) were enforced by the loop removed in phase 0,
-   so `build.py` must enforce them again, with tests (RULES #5).
-   Watchdog (question 29): `proc.py` hands out the events while the call runs and can send a message or a clean stop. Tried
-   on 2026-12-11: Claude with `--input-format stream-json`, OpenCode through its local server. That a
-   stopped Claude call keeps its session id and tokens is built in phase 3, step 5. Tests
-   with a fake agent: each sign trips, a healthy slow call doesn't, a warning comes once, nothing is lost on a stop.
+   so `build.py` must enforce them again, with tests (RULES #5), using the live watchdog and `fallback_prompt` context
+   rebuild built in [phase 4a](phase-4a-live-harness.md).
 4. `.steer.yaml`: `checks` gets levels (`unit`, `smoke`, `e2e`).
 5. Lab run: a feature that needs 2 groups goes from an approved Charter to a green integration branch.
 
@@ -478,7 +344,9 @@ Deferred from the phase 3 review and lab run (2026-12-20, owner) so PR 4 could m
 
 ## Out of scope
 
-The PR (phase 5), parallel groups (phase 8), and the Planitarium council (phase 7).
+The PR ([phase 5](phase-5-gatekeeper.md)), delta re-planning and the model exam
+([phase 4c](phase-4c-replanning-and-exam.md)), parallel groups ([phase 8](phase-8-parallel-and-sage.md)), and the
+Planitarium council ([phase 7](phase-7-optional-layers.md)).
 
 ## Log
 
@@ -499,3 +367,6 @@ The PR (phase 5), parallel groups (phase 8), and the Planitarium council (phase 
 - 2026-12-14: question 34 (is the development approach a given?) added by the owner. Not discussed yet.
 - 2026-12-14: questions 35 (the hierarchy of the work: research and a study lesson first) and 36 (answer templates in two
   tones) added by the owner. Not discussed yet.
+- 2026-12-23: split at the owner's request into [phase 4a](phase-4a-live-harness.md) (live harness, watchdog, `steer doctor`,
+  phase 3 carry-overs), this file as phase 4b (the five coding stages), and [phase 4c](phase-4c-replanning-and-exam.md)
+  (re-planning, session cleanup, reviewer check and model exam). Question numbers kept with pointers so old references hold.

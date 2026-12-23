@@ -1,6 +1,6 @@
 # Phase 10: Product (from an idea to a list of changes)
 
-**Status:** not started · **Depends on:** 3, 4, 5 · **Stages:** an outer workflow around the pipeline; names to be decided
+**Status:** not started · **Depends on:** 3, 4c, 5 · **Stages:** an outer workflow around the pipeline; names to be decided
 
 Numbered 10 so the other phases keep their numbers. "Product" is a working name.
 
@@ -54,7 +54,7 @@ The details are for a later talk. Points to settle then:
 - **A name clash:** "phase" already means a step of SteerMe's own roadmap. A product's phases need another word, or a
   clear "product phase", or the docs will be confusing.
 - How a phase relates to a change (the unit the pipeline runs today): is a phase one change, or a group of changes?
-- The whole hierarchy is discussed together in [phase 4](phase-4-planitarium-to-assembler.md), question 35, after a research
+- The whole hierarchy is discussed together in [phase 4b](phase-4b-planitarium-to-assembler.md), question 35, after a research
   and a study lesson for the owner (owner, 2026-12-14).
 
 ## Discuss first
@@ -100,7 +100,7 @@ The details are for a later talk. Points to settle then:
     does the new-project tab need: which fields, steps and approvals? It follows from questions 1–3.
     Answer: _open_
 13. **The development approach of a new product** (owner, 2026-12-14): is it fixed for every product or chosen at the start?
-    The general question is in [phase 4](phase-4-planitarium-to-assembler.md), question 34; settle that first.
+    The general question is in [phase 4b](phase-4b-planitarium-to-assembler.md), question 34; settle that first.
     Answer: _open_
 
 ## Build steps (draft)

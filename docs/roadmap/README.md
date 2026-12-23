@@ -26,8 +26,10 @@ of its blocks and only then moves on to **building**.
 | 0 | [Foundation](phase-0-foundation.md) | repo, rules, way of working | done |
 | 1 | [Local store (SQLite)](phase-1-store.md) | state + metrics (cross-cutting) | done |
 | 2 | [Personas + adapters](phase-2-personas.md) | personas, roles, tokens (cross-cutting) | done |
-| 3 | [Initial Prompt → Charter](phase-3-initial-prompt-to-charter.md) | Initial Prompt · Prompt Factory (with triage) · Charter (you approve) | review |
-| 4 | [Planitarium → Assembler](phase-4-planitarium-to-assembler.md) | Planitarium (you approve) · Decomposer · Forge · Guardian · Assembler | not started |
+| 3 | [Initial Prompt → Charter](phase-3-initial-prompt-to-charter.md) | Initial Prompt · Prompt Factory (with triage) · Charter (you approve) | done |
+| 4a | [Live harness + watchdog](phase-4a-live-harness.md) | ACP test · adapter contract · normalized live events · live call state · watchdog · `steer doctor` | not started |
+| 4b | [Planitarium → Assembler](phase-4b-planitarium-to-assembler.md) | Planitarium (you approve) · Decomposer · Forge · Guardian · Assembler | not started |
+| 4c | [Re-planning + model exam](phase-4c-replanning-and-exam.md) | L1–L4 delta re-planning · session cleanup · reviewer check · model/effort exam | not started |
 | 5 | [Gatekeeper](phase-5-gatekeeper.md) | Gatekeeper: PR + CI · you merge | not started |
 | 9 | [Security](phase-9-security.md) | secrets · CI and GitHub checks · agent access (proposed before the trial) | not started |
 | — | **Checkpoint** | start the 10-merged-PRs trial on a real project | — |
@@ -43,17 +45,17 @@ Status values: `not started` → `discussing` → `ready` (questions answered, s
 
 | Topic | Owner phase |
 |---|---|
-| Metrics rows, `steer stats` | 1 (store), 2 (token capture), 6 (dashboard) |
-| Personas, roles/permissions, effort, fallback | 2 |
-| Anti-slop rules (`prompts/_rules.md`) | 2 (file), 3–4 (used by every prompt) |
-| Spec-driven (criteria name their test level) | 3 (Charter), 4 (Planitarium maps tasks to criteria) |
-| Hexagonal / ports & adapters guidance | 4 (planner + coder rules) |
-| Is the development approach (spec-driven, hexagonal) a given? | 4 (question 34), 10 (new products) |
-| The hierarchy of the work (topic, phase, change, task group, task): research and a lesson for the owner first | 4 (question 35), 10 |
-| Answer templates for the agents, in two tones | 4 (question 36), 5 (PR text) |
-| The Tutor: lessons for the owner, with the result kept (idea, place open) | 7 (question 18), first tried by hand in 4 (question 35) |
-| The UI: workflow, console, who is working, tabs | 6 (question 10), 10 (the "new project" tab) |
-| Failure path: park, retry, roll back | 1 (states), 4 (loops), 5 (CI) |
+| Metrics rows, `steer stats` | 1 (store), 2 (token capture), 4a (live calls + tool counts), 6 (dashboard) |
+| Personas, roles/permissions, effort, fallback | 2, 4a (adapter contract, ACP / live channel, `steer doctor`, backup context, cross-tool `extras`) |
+| Anti-slop rules (`prompts/_rules.md`) | 2 (file), 3–4b (used by every prompt) |
+| Spec-driven (criteria name their test level) | 3 (Charter), 4b (Planitarium maps tasks to criteria) |
+| Hexagonal / ports & adapters guidance | 4b (planner + coder rules) |
+| Is the development approach (spec-driven, hexagonal) a given? | 4b (question 34), 10 (new products) |
+| The hierarchy of the work (topic, phase, change, task group, task): research and a lesson for the owner first | 4b (question 35), 10 |
+| Answer templates for the agents, in two tones | 4b (question 36), 5 (PR text) |
+| The Tutor: lessons for the owner, with the result kept (idea, place open) | 7 (question 18), first tried by hand in 4b (question 35) |
+| The UI: workflow, console, who is working, tabs | 6 (questions 10–11), 10 (the "new project" tab) |
+| Failure path: park, retry, roll back | 1 (states), 4a (watchdog), 4b (loops), 4c (re-planning), 5 (CI) |
 | Docs update, release / versioning | 5 |
 | Security: leaked keys, CI and GitHub checks, agent access | 9 |
 | Money cost / subscriptions | deferred; raise in 6 |

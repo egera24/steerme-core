@@ -1,6 +1,6 @@
 # Phase 7: Optional layers (Agent Workshop · Devil's Advocate · Planitarium council) + Spike
 
-**Status:** not started · **Depends on:** 3, 4 (and ideally the trial's first data) · **Stages:** Agent
+**Status:** not started · **Depends on:** 3, 4b (and ideally the trial's first data) · **Stages:** Agent
 Workshop · Devil's Advocate · Planitarium council · Spike (separate node, working name)
 
 ## Goal
@@ -122,7 +122,7 @@ checked against the real pages, a summary page, then a discussion with the owner
     normal change pre-filled from the note (`steer new --from-spike LAB-7`).
     *Rec:* as listed. The spike closes with outcome `decided` or `dropped`.
     Answer: _open_
-17. **Does it need the code pipeline?** Steps 1–3 don't. Only the prototype needs worktrees from phase 4.
+17. **Does it need the code pipeline?** Steps 1–3 don't. Only the prototype needs worktrees from [phase 4b](phase-4b-planitarium-to-assembler.md).
     *Rec:* keep it in phase 7, where the Devil's Advocate, the Agent Workshop and the council are built. If the
     owner wants spikes sooner, steps 1–3 could move to a small phase of their own after phase 5.
     Answer: _open_
@@ -170,7 +170,7 @@ checked against the real pages, a summary page, then a discussion with the owner
     - **Is it needed inside SteerMe?** Any AI chat can teach. SteerMe only adds something if the tutor knows the project
       and the open question, and the result comes back by itself.
 
-    **Try it by hand first:** the hierarchy lesson ([phase 4](phase-4-planitarium-to-assembler.md), question 35) is the first
+    **Try it by hand first:** the hierarchy lesson ([phase 4b](phase-4b-planitarium-to-assembler.md), question 35) is the first
     real case. Write down what helped and what was missing, then decide here.
     Answer: _open_
 
