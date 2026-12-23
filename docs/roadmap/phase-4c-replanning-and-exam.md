@@ -3,13 +3,13 @@
 **Status:** not started · **Depends on:** 4b · **Blocks:** L1–L4 delta re-planning · session-file cleanup · planted-bug
 reviewer check · model and effort exam
 
-Split out of [phase 4b](phase-4-planitarium-to-assembler.md) on 2026-12-23 (owner) so the core coding pipeline (`4b`) ships
+Split out of [phase 4b](phase-4b-planitarium-to-assembler.md) on 2026-12-23 (owner) so the core coding pipeline (`4b`) ships
 and works end to end first, before adding mid-build re-planning and running the reviewer / model exams that require
 `Forge` and `Guardian`. Phases 5–10 keep their numbers.
 
 ## Goal
 
-Once `Planitarium → Decomposer → Forge → Guardian → Assembler` works in [phase 4b](phase-4-planitarium-to-assembler.md):
+Once `Planitarium → Decomposer → Forge → Guardian → Assembler` works in [phase 4b](phase-4b-planitarium-to-assembler.md):
 1. Handle plans and assumptions that break mid-build (`L1–L4` escalation ladder and delta re-planning) while keeping
    finished task groups that still hold.
 2. Settle and automate session-file cleanup.

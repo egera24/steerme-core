@@ -68,7 +68,7 @@ Start with a research pass: current tools and GitHub features, and what is free 
    admin). Today the owner's `gh` login is a file any agent with commands can read, so this needs question 5 (the
    environment allowlist) or a sandbox. Sandbox options from the research: Docker Sandboxes (`sbx`, one small VM per
    agent, credentials added outside the VM; Claude Code, Codex and OpenCode, not Antigravity), or WSL2 for Claude
-   Code plus Codex's own Windows sandbox. Reopens "no separate login" (DECISIONS, 2026-12-08). See [phase 4b](phase-4-planitarium-to-assembler.md) question 20.
+   Code plus Codex's own Windows sandbox. Reopens "no separate login" (DECISIONS, 2026-12-08). See [phase 4b](phase-4b-planitarium-to-assembler.md) question 20.
    From phase 2 (2026-12-12): the reviewer now runs on Gemini through Antigravity, which Docker Sandboxes doesn't offer, so
    check this choice against the reviewer first.
    Answer: _open_
@@ -82,7 +82,7 @@ Start with a research pass: current tools and GitHub features, and what is free 
    To analyse: what actually stops an agent from merging, force pushing or pushing to `main`, across all four tools.
    Compare command rules, checks the runner makes itself, GitHub's branch protection and rules, a login with less
    access, and a separate Windows user or container. Say what each stops, what it costs and what remains open.
-   *Rec:* run this before [phase 4b](phase-4-planitarium-to-assembler.md) builds the first agent that can push, not only when phase 9 starts.
+   *Rec:* run this before [phase 4b](phase-4b-planitarium-to-assembler.md) builds the first agent that can push, not only when phase 9 starts.
    Answer: _open_
 9. **Protecting `main` on a new project** (added 2026-12-10 from phase 3, question 15): `steer init` (built in
    phase 3) creates the GitHub repo. Which protection does it switch on for `main` (required review and checks, no
@@ -116,7 +116,7 @@ Start with a research pass: current tools and GitHub features, and what is free 
     research pass on what Windows can really limit, graphics memory above all.
     Answer: _open_
 
-Related questions that stay where they are: [phase 4b](phase-4-planitarium-to-assembler.md) question 16 (secrets in notes) and [phase 4c](phase-4c-replanning-and-exam.md) question 9 (deleting session files).
+Related questions that stay where they are: [phase 4b](phase-4b-planitarium-to-assembler.md) question 16 (secrets in notes) and [phase 4c](phase-4c-replanning-and-exam.md) question 9 (deleting session files).
 
 ## Build steps (draft)
 

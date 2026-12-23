@@ -3,7 +3,7 @@
 **Status:** not started · **Depends on:** 3 · **Blocks:** adapter contract, two-way live channel / ACP, normalized events,
 live call state, watchdog, `steer doctor` (cross-cutting) + phase 3 carry-overs
 
-Split out of [phase 4b](phase-4-planitarium-to-assembler.md) on 2026-12-23 (owner) so the live harness, the watchdog and
+Split out of [phase 4b](phase-4b-planitarium-to-assembler.md) on 2026-12-23 (owner) so the live harness, the watchdog and
 `steer doctor` are tested and proven before the five coding stages rely on them. Phases 5–10 keep their numbers.
 
 ## Goal
@@ -216,7 +216,7 @@ Tests come first in every step.
 
 ## Out of scope
 
-New pipeline stages after the Charter (`Planitarium → Assembler` is [phase 4b](phase-4-planitarium-to-assembler.md);
+New pipeline stages after the Charter (`Planitarium → Assembler` is [phase 4b](phase-4b-planitarium-to-assembler.md);
 re-planning and the model exam are [phase 4c](phase-4c-replanning-and-exam.md)).
 
 ## Log

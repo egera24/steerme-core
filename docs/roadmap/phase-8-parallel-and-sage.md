@@ -10,7 +10,7 @@
 
 ## Already decided
 
-- One branch per task group. Groups own disjoint files ([phase 4b](phase-4-planitarium-to-assembler.md) enforces this).
+- One branch per task group. Groups own disjoint files ([phase 4b](phase-4b-planitarium-to-assembler.md) enforces this).
 - A summary and the decisions go to AIMEMS after the merge.
 - The prompt version is in every call row, so versions can be compared.
 
@@ -36,7 +36,7 @@
    question 1) must pass before groups are allowed to run in parallel.
    Answer: _open_
 
-   The safeguards in code against conflicts between groups are discussed in [phase 4b](phase-4-planitarium-to-assembler.md), question 32, and must work
+   The safeguards in code against conflicts between groups are discussed in [phase 4b](phase-4b-planitarium-to-assembler.md), question 32, and must work
    before any groups run in parallel.
 
 ### Stage: Sage

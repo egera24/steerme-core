@@ -3,6 +3,8 @@
 All owner decisions that shape the roadmap. Add new ones at the bottom of the matching section, with a date. To
 change a decision, strike it through and add the new one below it with a date and a one-line reason.
 
+- **2026-12-23 (owner):** Phase 4 split into three sub-phases: 4a (live harness, watchdog, `steer doctor`), 4b (Planitarium → Assembler), 4c (re-planning, reviewer check, model exam). Open questions redistributed; see phase files for current locations. All cross-references in roadmap/ and pipeline.md updated.
+
 ## Who the owner is (context for every agent)
 
 - The owner is a non-coder with some coding knowledge and can't do the coding work themself. Explain choices in
@@ -96,7 +98,7 @@ Prompt Factory decides which of them run. (Written in block names on 2026-12-08;
 - **No orchestrator agent, no Advisor persona, no second model that checks the plan** (2026-12-11, owner, after the
   [orchestrator research](../research/2026-12-11-orchestrator.md) and the
   [Advisor check](../research/2026-12-11-advisor-check.md)): the runner is the orchestrator. The owner still reads and
-  approves the plan; the council (phase 7) and the review of a re-plan (phase 4, question 23) are unaffected.
+  approves the plan; the council (phase 7) and the review of a re-plan (phase 4c, question 3) are unaffected.
 - **A watchdog, as a script** (2026-12-11, owner): code watches a running agent call and stops it when it is stuck or
   going in circles. The limit of at most 3 rounds per task stays as well. Accepted the same day after the four-lane
   [watchdog research](../research/2026-12-11-watchdog.md): it reads the agent's live event stream. Clear loop signs (the same action
@@ -104,7 +106,7 @@ Prompt Factory decides which of them run. (Written in block names on 2026-12-08;
   too long and the task limits stop the call without a warning. Waiting for a vendor or a sleeping PC doesn't count as
   stuck. CPU, file growth and commits are only logged. Doubtful signs are logged, not stopped: this replaces "when in
   doubt, stop early". After a stop: a "wip" commit on the group's own branch, park, one screen for the owner. Starting
-  numbers are in phase 4, question 29, and are tuned in the lab run.
+  numbers are in phase 4a, question 8, and are tuned in the lab run.
 - **Every Forge task ends with a fixed result block** (2026-12-11, owner, same research): `status` (done / blocked),
   `decided` (choices the plan didn't settle), `questions`, `left`. Only "blocked" parks the task; "done" is a claim the
   runner checks. No "changed" field, because git knows it. The block replaces the handoff note.
@@ -115,13 +117,13 @@ Prompt Factory decides which of them run. (Written in block names on 2026-12-08;
   don't answer it, it ends as "blocked" and the owner answers.
 - **The Decomposer is its own call, not part of the planner's** (2026-12-13, owner): it starts with a fresh context from
   the approved plan and the Charter. Reason: with the council on, the planning context can get very long. This replaces
-  the recommendation that the planner outputs the task groups itself ([phase 4](phase-4-planitarium-to-assembler.md),
+  the recommendation that the planner outputs the task groups itself ([phase 4b](phase-4b-planitarium-to-assembler.md),
   question 3).
 - **The plan doesn't fix function names** (2026-12-13, owner, against the recommendation): no list of main functions with
   inputs and results; the builder is free to choose them. Reason: too rigid for the builder, who may also miss them.
 - **Forge writes the tests first, no separate QA agent for now** (2026-12-13, owner, after the three-lane
   [research](../research/2026-12-13-qa-agent.md)): per task, first the tests for its Charter criteria, then the code. The
-  runner checks that the new tests fail on the old code. Looked at again after the phase 4 lab run.
+  runner checks that the new tests fail on the old code. Looked at again after the phase 4b lab run.
 - **The Guardian sees the test results** (2026-12-13, owner): those the runner measured itself, never the coder's claim.
 - **After a merge, nothing local is left of the branch** (2026-12-13, owner): once the change is merged and everything is
   fine, the local `steer/<id>` branch and its working folder are deleted too. The `.steer/<id>/` files stay in `main`
@@ -257,7 +259,7 @@ Prompt Factory decides which of them run. (Written in block names on 2026-12-08;
   | `careful-reviewer` | read-only | Gemini 4 Neon | Opus 5.5 |
 
   - **Effort: high for all eight** (2026-12-12, owner). Whether high beats medium is to be measured later, not assumed
-    (phase 4, question 31). DeepSeek Flash has no medium: it accepts low, high and max (tested 2026-12-12).
+    (phase 4c, question 11). DeepSeek Flash has no medium: it accepts low, high and max (tested 2026-12-12).
   - DeepSeek builds and Sonnet is the backup; the owner's own change, the proposal was the other way round.
   - Sage moves from `fast-cheap` to `deep-planner`: proposing prompt and persona changes needs real thinking.
   - No persona uses Codex or Hy4; the Codex adapter stays.
@@ -305,11 +307,11 @@ Prompt Factory decides which of them run. (Written in block names on 2026-12-08;
 - Found while building (2026-12-09), applying the rule that a tool which can't enforce a limit isn't used for it:
   ~~Antigravity only edits files (no commands)~~ (2026-12-12: read-only work only), and Codex isn't used for the `git` role.
 - The owner accepted these limits for now (2026-12-09): memory search for OpenCode is settled in phase 3, the runner's
-  checks around writing stages in phase 4, and a stronger merge block in phase 9.
+  checks around writing stages in phase 4b, and a stronger merge block in phase 9.
 
 - **Large material goes to an agent as a file, for every model** (2026-12-12, owner): the task, the rules and the
   acceptance criteria stay in the prompt; the prompt names the file to read. For now the kind of material decides, not
-  its size; looked at again after the phase 4 lab run ([phase 3](phase-3-initial-prompt-to-charter.md), question 28).
+  its size; looked at again after the phase 4b lab run ([phase 3](phase-3-initial-prompt-to-charter.md), question 28).
 
 ## Agent setup (2026-12-08, phase 2)
 
@@ -350,7 +352,7 @@ Prompt Factory decides which of them run. (Written in block names on 2026-12-08;
 - Comments (rule 7) and spec/notes conflicts (rule 8) are advice and never block.
 - UI projects add one rule: actions on the project's icon list are icon-only, with a hidden name and a tooltip; every
   other control gets a short text label.
-- Phase 2 writes the rule files and the reviewer checklist; the script checks are decided in phase 4.
+- Phase 2 writes the rule files and the reviewer checklist; the script checks are decided in phase 4b.
 
 ## Local store (phase 1)
 
@@ -445,7 +447,7 @@ Prompt Factory decides which of them run. (Written in block names on 2026-12-08;
   `steer approve <id>` freezes it (status, time, hash, commit); `steer reject <id> "note"` needs a note, and the
   writer makes a targeted edit that keeps AC IDs, logs a revision line and shows what changed first. After 2
   rejections it switches to one-at-a-time questions. Each is an intervention with its wait time. The same commands
-  serve the plan in phase 4.
+  serve the plan in phase 4b.
 - **Branch from the start** (2026-12-10, phase 3): `steer new` creates the integration branch `steer/<id>` (full
   change id) with a worktree under `~/.steer/wt/<id>`; the runner commits each stage's file there. The owner's
   project folder is never touched.

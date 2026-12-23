@@ -28,7 +28,7 @@ of its blocks and only then moves on to **building**.
 | 2 | [Personas + adapters](phase-2-personas.md) | personas, roles, tokens (cross-cutting) | done |
 | 3 | [Initial Prompt → Charter](phase-3-initial-prompt-to-charter.md) | Initial Prompt · Prompt Factory (with triage) · Charter (you approve) | done |
 | 4a | [Live harness + watchdog](phase-4a-live-harness.md) | ACP test · adapter contract · normalized live events · live call state · watchdog · `steer doctor` | not started |
-| 4b | [Planitarium → Assembler](phase-4-planitarium-to-assembler.md) | Planitarium (you approve) · Decomposer · Forge · Guardian · Assembler | not started |
+| 4b | [Planitarium → Assembler](phase-4b-planitarium-to-assembler.md) | Planitarium (you approve) · Decomposer · Forge · Guardian · Assembler | not started |
 | 4c | [Re-planning + model exam](phase-4c-replanning-and-exam.md) | L1–L4 delta re-planning · session cleanup · reviewer check · model/effort exam | not started |
 | 5 | [Gatekeeper](phase-5-gatekeeper.md) | Gatekeeper: PR + CI · you merge | not started |
 | 9 | [Security](phase-9-security.md) | secrets · CI and GitHub checks · agent access (proposed before the trial) | not started |

@@ -244,7 +244,7 @@ owner. The owner approves the plan.
 - the council is optional (built in phase 7).
 
 **Open:** plan format, hexagonal guidance, and when the council switches on. See
-[phase 4](roadmap/phase-4-planitarium-to-assembler.md) and [phase 7](roadmap/phase-7-optional-layers.md).
+[phase 4b](roadmap/phase-4b-planitarium-to-assembler.md) and [phase 7](roadmap/phase-7-optional-layers.md).
 
 ### Block 8: Split into tasks and task groups · stage **Decomposer**
 
@@ -278,7 +278,7 @@ packet:
 packets and result blocks in `.steer/<change-id>/`; the Decomposer is a separate call from the planner, with a fresh
 context (owner, 2026-12-13).
 **Open:** grouping rules, same session vs a fresh call per task. See
-[phase 4](roadmap/phase-4-planitarium-to-assembler.md).
+[phase 4b](roadmap/phase-4b-planitarium-to-assembler.md).
 
 ### Block 9: Code per task group · stage **Forge**
 
@@ -300,7 +300,7 @@ the task with a reason, and it's never retried silently.
 - every task ends with a fixed result block: status, decided, questions, left. A coder with a question it can't answer from
   the Charter or the plan ends as "blocked", and the owner answers (owner, 2026-12-11).
 
-**Open:** the remaining loop details. See [phase 4](roadmap/phase-4-planitarium-to-assembler.md).
+**Open:** the remaining loop details. See [phase 4b](roadmap/phase-4b-planitarium-to-assembler.md).
 
 ### Block 10: Review per branch · stage **Guardian**
 
@@ -319,7 +319,7 @@ results the runner measured itself, never the coder's claim (owner, 2026-12-13).
 - it's larger than about 300 lines or about 10 files;
 - the reviewer left a blocking finding unresolved, or the coder hit max rounds.
 
-**Open:** see [phase 4](roadmap/phase-4-planitarium-to-assembler.md).
+**Open:** see [phase 4b](roadmap/phase-4b-planitarium-to-assembler.md).
 
 ### Block 11: Integrate (added) · stage **Assembler**
 
@@ -333,7 +333,7 @@ single PR. This also answers the owner's open point "where do the unit, smoke an
 4. confirms every acceptance criterion has its test, passing.
 
 **Decided:** end-to-end tests run here once; CI re-runs everything on the PR.
-**Open:** merge method, conflicts, roll-back. See [phase 4](roadmap/phase-4-planitarium-to-assembler.md).
+**Open:** merge method, conflicts, roll-back. See [phase 4b](roadmap/phase-4b-planitarium-to-assembler.md).
 
 ### Block 12: PR + CI · stage **Gatekeeper**
 
@@ -439,7 +439,7 @@ hex… something development."
   then change and test small parts safely. It's a planner and coder guideline that the reviewer checks, not a hard
   gate.
 
-See [phase 4](roadmap/phase-4-planitarium-to-assembler.md).
+See [phase 4b](roadmap/phase-4b-planitarium-to-assembler.md).
 
 ### Statistics
 
@@ -508,12 +508,12 @@ Durable knowledge goes to AIMEMS after the merge: summaries, decisions and lesso
 | Maintenance (refactor, library update, docs) | Maintenance Initial Prompt → Prompt Factory → Charter criteria say what must keep working | phase 3 |
 | "I know what I want, but not whether or how" | Spike: research lanes → checked summary → whiteboard session with Devil's Advocate (or council) → optional prototype → decision note; a "go" starts a normal change | phase 7 |
 | Design gap | Design-gap Initial Prompt → Prompt Factory decides the layers → Charter criteria describe the wanted behaviour | phase 3 |
-| Big or risky change | The Prompt Factory sets size L / high risk → Planitarium council on → the owner reads the diff when it's flagged | phase 4, 7 |
+| Big or risky change | The Prompt Factory sets size L / high risk → Planitarium council on → the owner reads the diff when it's flagged | phase 4b, 7 |
 | Brand-new project from scratch | `steer init <name>` creates the folder, a private GitHub repo, a starter `.steer.yaml` and a first commit; the first `steer new` then asks the stack as a real gap. CI template in phase 5, protected `main` in phase 9 | phase 3, 5, 9 |
 | A whole product from an idea (e.g. a 3D game) | An outer workflow turns the idea into an ordered list of changes; each one goes through this pipeline | phase 10 |
 | Use another model or provider | Change the persona in `personas.yaml` or override it on the Initial Prompt; the metrics compare the result | phase 2 |
 | LLM council plan | Two planners on different vendors + a neutral judge | phase 7 |
-| Work over many sessions | Task groups + result blocks + the local store keep the state | phase 4 |
+| Work over many sessions | Task groups + result blocks + the local store keep the state | phase 1, 4b |
 | See progress and costs | Local DAG page + metrics dashboard + `steer stats` | phase 1, 6 |
 
 ## 6. Still open across the pipeline
