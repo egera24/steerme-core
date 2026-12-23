@@ -118,13 +118,21 @@
 
     To keep in mind for that talk (checked in the code, 2026-12-14):
     - The log (phase 3, `src/steerme/log.py`) already has the three levels, so the console can read it.
-    - Model, provider, effort and "backup for whom" are stored per call, but only **after** the call ends. Showing who is
-      working *now* needs SteerMe to save the start of each call too, and the switch to a backup when it happens.
+    - Model, provider, effort and "backup for whom" are stored per call, but only **after** the call ends today; saving the
+      start of each call and a switch to a backup is planned in [phase 4a](phase-4a-live-harness.md), question 5, and the
+      normalized live events in phase 4a question 4 also feed the live view and call-record reader here.
     - What the progress bar counts is open: the number of tasks is only known after the Decomposer. One option: stages done
       out of all stages, then tasks done out of all tasks inside Forge.
     - Starting a project from a tab is an action, so it goes against question 5's recommendation (read-only first) and this
-      file's *Out of scope*. Settle it together with questions 3 (pages) and 5.
+      file's *Out of scope*. Settle it together with questions 3 (pages), 5 and 11.
 
+    Answer: _open_
+11. **Non-blocking background runs when the UI starts work** (2026-12-23, from the harness review): an agent call can run
+    for 30–45 minutes. If questions 5 and 10 add actions to the page (starting a change, a new project tab or a Tutor
+    session), the web server must never run an agent inside an HTTP request.
+    *Rec:* any UI action writes to the store and starts `steer run` as a separate background process, while the page reads
+    live progress from SQLite and the normalized events of [phase 4a](phase-4a-live-harness.md) (polling or Server-Sent
+    Events). If the page stays read-only first (question 5), nothing extra is needed.
     Answer: _open_
 
 ## Build steps (draft)
@@ -150,3 +158,5 @@ Editing anything from the UI.
 - 2026-12-12: question 10 added (the owner's wishes for the UI, whiteboard included).
 - 2026-12-14: question 10 extended with the owner's ideas: highlighted workflow, progress bar, console, who is working
   (model, provider, effort), two tabs. Ideas only, not discussed yet.
+- 2026-12-23: linked live call state and normalized events to [phase 4a](phase-4a-live-harness.md) (questions 4–5), and
+  added question 11 (background execution if the UI triggers runs).

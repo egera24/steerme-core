@@ -1,6 +1,6 @@
 # Phase 8: Parallel task groups + Sage
 
-**Status:** not started · **Depends on:** 4, 5 (and trial data) · **Stages:** parallel task groups (Forge) · Sage
+**Status:** not started · **Depends on:** 4c, 5 (and trial data) · **Stages:** parallel task groups (Forge) · Sage
 
 ## Goal
 
@@ -10,7 +10,7 @@
 
 ## Already decided
 
-- One branch per task group. Groups own disjoint files (phase 4 enforces this).
+- One branch per task group. Groups own disjoint files ([phase 4b](phase-4-planitarium-to-assembler.md) enforces this).
 - A summary and the decisions go to AIMEMS after the merge.
 - The prompt version is in every call row, so versions can be compared.
 
@@ -29,14 +29,14 @@
    *Rec:* one runner with a small worker pool (the agents are already subprocesses). The per-change lock from
    phase 1 stays.
    Answer: _open_
-4. **A re-plan while groups run in parallel** (2026-12-11, from phase 4 question 25 and the
+4. **A re-plan while groups run in parallel** (2026-12-11, from [phase 4c](phase-4c-replanning-and-exam.md) question 5 and the
    [re-planning research](../research/2026-12-11-replanning.md)): when a re-plan is approved, groups still running on
    the old plan version must stop if they're affected.
-   *Rec:* affected groups stop at their next task boundary; unaffected groups go on. Contract tests (phase 4
-   question 21) must pass before groups are allowed to run in parallel.
+   *Rec:* affected groups stop at their next task boundary; unaffected groups go on. Contract tests (phase 4c
+   question 1) must pass before groups are allowed to run in parallel.
    Answer: _open_
 
-   The safeguards in code against conflicts between groups are discussed in phase 4, question 32, and must work
+   The safeguards in code against conflicts between groups are discussed in [phase 4b](phase-4-planitarium-to-assembler.md), question 32, and must work
    before any groups run in parallel.
 
 ### Stage: Sage
@@ -56,7 +56,7 @@
    *Rec:* yes, run on demand (e.g. weekly). It never changes prompts by itself.
    Answer: _open_
 8. **Learning from re-plans** (2026-12-11, [re-planning research](../research/2026-12-11-replanning.md)): record each
-   re-plan's root cause, its level (phase 4 question 22), and whether the plan was wrong or the code drifted from a
+   re-plan's root cause, its level ([phase 4c](phase-4c-replanning-and-exam.md) question 2), and whether the plan was wrong or the code drifted from a
    correct plan. Feed this into later planning.
    *Rec:* yes. `steer learn` reports the "plan wrong" vs "code drifted" counts. If most problems appear only at the
    Assembler, move the checks earlier (more contracts, a check after each group).

@@ -1,6 +1,6 @@
 # Phase 5: Gatekeeper (PR + CI → you merge)
 
-**Status:** not started · **Depends on:** 4 · **Stages:** Gatekeeper (PR + CI · you merge) · retire the label runner ·
+**Status:** not started · **Depends on:** 4c · **Stages:** Gatekeeper (PR + CI · you merge) · retire the label runner ·
 docs/release
 
 ## Goal
@@ -34,7 +34,7 @@ The old GitHub-label runner is deleted. Then the **checkpoint**: start the 10-me
    7. Links to `.steer/<id>/`.
 
    *Rec:* this order. A non-coder reads 1–3 and decides.
-   From phase 4, question 36 (owner, 2026-12-14): answer templates in two tones, technical and for laypersons. The PR text
+   From [phase 4b](phase-4-planitarium-to-assembler.md), question 36 (owner, 2026-12-14): answer templates in two tones, technical and for laypersons. The PR text
    is one of the candidates.
    Answer: _open_
 2. **PR title and version:** a conventional-commit title (`feat: …`, `fix: …`) so `release.yml` can bump the
