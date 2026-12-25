@@ -75,8 +75,12 @@ def parse(events: list[dict], previous: dict | None = None) -> CallResult:
         r.tokens_cache_read = total((s.get("cache") or {}).get("read") for s in steps)
         r.tokens_cache_write = total((s.get("cache") or {}).get("write") for s in steps)
         first = steps[0]
-        r.startup_tokens = first.get("input", 0) + sum((first.get("cache") or {}).values())
-    if error := next((e.get("error") or {} for e in events if e.get("type") == "error"), None):
+        r.startup_tokens = (first.get("input") or 0) + sum(v or 0 for v in (first.get("cache") or {}).values())
+    err_event = next((e for e in events if e.get("type") == "error"), None)
+    if err_event is not None:
+        error = err_event.get("error") or {}
+        if not isinstance(error, dict):
+            error = {"message": str(error)}
         return failed(r, f"{error.get('type', '')}: {error.get('message', '')}", error.get("status"))
     r.ok = bool(texts)
     return r

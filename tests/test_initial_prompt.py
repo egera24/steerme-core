@@ -287,3 +287,24 @@ def test_an_editor_with_a_quoted_path_with_spaces_starts(monkeypatch, tmp_path):
     monkeypatch.setenv("EDITOR", '"C:\\Program Files\\Ed\\ed.exe" -w')
     initial_prompt.open_editor(tmp_path / "form.md")
     assert seen == [["C:\\Program Files\\Ed\\ed.exe", "-w", str(tmp_path / "form.md")]]
+
+
+def test_parse_keeps_horizontal_rule_inside_a_field_and_drops_footer_divider():
+    text = "# Title\n## The problem *\nLine 1\n---\nLine 2\n---\n## Priority: soon\n"
+    _, sections = initial_prompt.parse(text)
+    assert dict(sections)["The problem"] == "Line 1\n---\nLine 2"
+    assert dict(sections)["Priority"] == "soon"
+
+
+def test_open_editor_resolves_cmd_shims_and_handles_blank_editor(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(initial_prompt.subprocess, "run", lambda command, **kwargs: seen.append(command))
+    monkeypatch.setattr(initial_prompt.shutil, "which", lambda name: "C:\\VSCode\\code.cmd" if name == "code" else None)
+    monkeypatch.setenv("VISUAL", "   ")
+    monkeypatch.setenv("EDITOR", "code --wait")
+    initial_prompt.open_editor(tmp_path / "form.md")
+    assert seen == [["C:\\VSCode\\code.cmd", "--wait", str(tmp_path / "form.md")]]
+    seen.clear()
+    monkeypatch.setenv("EDITOR", "   ")
+    initial_prompt.open_editor(tmp_path / "form.md")
+    assert seen == [["notepad", str(tmp_path / "form.md")]]

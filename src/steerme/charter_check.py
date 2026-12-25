@@ -174,14 +174,14 @@ def settled(gaps: object, listed: list[str], answered: set[str], assumptions: se
         if gap in seen:
             errors.append(f"{gap}: listed twice")
         seen.add(gap)
-        if entry["how"] not in WAYS:
+        if not isinstance(entry["how"], str) or entry["how"] not in WAYS:
             errors.append(f"{gap}: how must be one of {', '.join(WAYS)}")
         if not isinstance(entry["note"], str) or not entry["note"].strip():
             errors.append(f"{gap}: say in the note how it was settled (where in the project, what the owner said, or "
                           "which default)")
-        if entry["how"] == "asked" and entry["ref"] not in answered:
+        if entry["how"] == "asked" and (not isinstance(entry["ref"], str) or entry["ref"] not in answered):
             errors.append(f"{gap}: {entry['ref']} is not a question the owner answered")
-        if entry["how"] == "assumption" and entry["ref"] not in assumptions:
+        if entry["how"] == "assumption" and (not isinstance(entry["ref"], str) or entry["ref"] not in assumptions):
             errors.append(f"{gap}: {entry['ref']} is not among the Charter's Assumptions")
     errors += [f"{gap}: not settled; say how in gaps" for gap in listed if gap not in seen]
     return errors

@@ -133,6 +133,9 @@ _WORDS = (
 
 def classify(status: int | None, message: str) -> str:
     """Sort a failure into the kinds of phase 2, question 7. The status number wins over the words."""
+    text = message.lower()
+    if status is None and (match := re.search(r'"status"\s*:\s*(\d{3})', text)):
+        status = int(match[1])
     if status == 429:
         return "quota"
     if status in (401, 403):
@@ -141,10 +144,6 @@ def classify(status: int | None, message: str) -> str:
         return "model"
     if status and status >= 500:
         return "outage"
-    text = message.lower()
-    if status is None and (match := re.search(r'"status"\s*:\s*(\d{3})', text)):
-        if (kind := classify(int(match[1]), "")) != "other":
-            return kind
     for kind, words in _WORDS:
         if any(word in text for word in words):
             return kind

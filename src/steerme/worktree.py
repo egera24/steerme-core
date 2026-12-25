@@ -89,6 +89,9 @@ class Worktree:
         """Take an early change away: its folder, its branch here and its branch on GitHub, if it got there."""
         pushed = bool(git(self.clone, "ls-remote", "--heads", "origin", f"refs/heads/{self.branch}").strip())
         self.remove()  # asked first, so that a GitHub that cannot be reached leaves everything as it was
+        if self.path.exists():
+            raise RuntimeError(f"could not remove worktree {self.path}; close any terminal or editor open in it "
+                               "and try again")
         git(self.clone, "worktree", "prune", check=False)
         if git(self.clone, "branch", "--list", self.branch).strip():
             git(self.clone, "branch", "-D", self.branch)

@@ -598,3 +598,13 @@ def test_the_whole_engine_stays_small():
     lines = (Path(engine.__file__)).read_text(encoding="utf-8").splitlines()
     assert len(lines) <= 500, "DECISIONS: reopen Burr or LangGraph if the engine goes past ~500 lines"
 
+
+def test_transient_remote_head_failure_does_not_park_as_moved(at_charter, monkeypatch):
+    from steerme import watch
+
+    heads = iter(["abc123\trefs/heads/main", None])
+    monkeypatch.setattr(watch, "remote_head", lambda *a: next(heads))
+    fake_agent(monkeypatch, answer())
+    report = at_charter.run(asking())
+    assert report.status != "parked"
+

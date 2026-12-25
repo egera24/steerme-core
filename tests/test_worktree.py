@@ -106,3 +106,12 @@ def test_drop_leaves_other_changes_alone(repo, tmp_path):
     gone.prepare()
     gone.drop()
     assert kept.exists() and git(repo, "branch", "--list", "steer/LAB-1").strip()
+
+
+def test_drop_refuses_when_worktree_folder_could_not_be_removed(repo, tmp_path, monkeypatch):
+    wt = Worktree(repo, tmp_path / "wt", "LAB-9")
+    wt.prepare()
+    monkeypatch.setattr(wt, "remove", lambda: None)  # simulates a locked folder on Windows
+    with pytest.raises(RuntimeError, match="could not remove worktree"):
+        wt.drop()
+    assert git(repo, "branch", "--list", "steer/LAB-9").strip()

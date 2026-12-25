@@ -82,9 +82,10 @@ def _servers(path: Path) -> list[str]:
 
 
 def setup(events: list[dict], command: Command, cwd: Path, extras: tuple[Path, ...]) -> tuple[dict | None, list[str]]:
-    start = next((e["init"] for e in events if e.get("event") == "init"), None)
-    if start is None:
+    init_event = next((e for e in events if e.get("event") == "init"), None)
+    if init_event is None:
         return None, ["Antigravity did not say what it loaded"]
+    start = init_event.get("init") if isinstance(init_event.get("init"), dict) else init_event
     gemini = Path(command.env["USERPROFILE"], ".gemini")
     added = [p.name for pattern in ("GEMINI.md", "skills/*", "config/GEMINI.md", "config/skills/*", "config/plugins/*")
              for p in gemini.glob(pattern)] + _servers(gemini / "config" / "mcp_config.json")
@@ -97,6 +98,12 @@ def setup(events: list[dict], command: Command, cwd: Path, extras: tuple[Path, .
 
 def parse(events: list[dict], previous: dict | None = None) -> CallResult:
     r = CallResult()
+    r.session_id = next(
+        (cid for e in events
+         if (cid := e.get("conversation_id") or (e.get("step_update") or {}).get("conversation_id")
+             or (e.get("result") or {}).get("conversation_id"))),
+        None,
+    )
     # Per step: the totals in the final result add up every call of the conversation.
     steps = [u for e in events if e.get("event") == "step_update" if (u := e["step_update"].get("usage"))]
     if steps:
@@ -104,11 +111,12 @@ def parse(events: list[dict], previous: dict | None = None) -> CallResult:
         r.tokens_in = total(s.get("input_tokens") for s in steps)
         r.tokens_out = total(s.get("output_tokens") for s in steps)
         r.tokens_cache_read = total(s.get("cache_read_tokens") for s in steps)
-        r.startup_tokens = steps[0].get("input_tokens", 0) + steps[0].get("cache_read_tokens", 0)
+        r.startup_tokens = (steps[0].get("input_tokens") or 0) + (steps[0].get("cache_read_tokens") or 0)
     end = next((e["result"] for e in reversed(events) if e.get("event") == "result"), None)
     if end is None:
         return r
-    r.text, r.session_id = end.get("response") or "", end.get("conversation_id") or None
+    r.text = end.get("response") or ""
+    r.session_id = end.get("conversation_id") or r.session_id
     if end.get("status") != "SUCCESS":
         return failed(r, str(end.get("error", "")))
     r.ok = True

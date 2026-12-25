@@ -298,3 +298,12 @@ def test_backup_key_on_a_new_pc_does_not_make_a_second_key(db, steer_home, drive
     with pytest.raises(SystemExit, match="restore"):
         cli.main(["backup", "key"])
     assert keys.read("backup") is None
+
+
+def test_keys_get_or_make_rechecks_under_lock_without_overwriting(steer_home, stored_keys, monkeypatch):
+    def fake_lock(fd):
+        stored_keys["backup"] = b"x" * 32  # simulates another window writing the key before we got the lock
+
+    monkeypatch.setattr(keys, "_wait_lock", fake_lock)
+    assert keys.get_or_make("backup") == b"x" * 32
+    assert stored_keys["backup"] == b"x" * 32

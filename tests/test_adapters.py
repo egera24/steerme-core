@@ -428,3 +428,38 @@ def test_a_prompt_over_the_limit_is_refused_for_every_tool(name):
     team = personas.load(Path(__file__).resolve().parents[1] / "personas")
     with pytest.raises(ValueError, match="30,000"):
         adapters.run(team.get(name), "read-only", "x" * 30_001, Path("."))
+
+
+def test_antigravity_setup_accepts_real_flat_init_event(repo, monkeypatch):
+    monkeypatch.setattr(antigravity, "version", lambda *a: "1")
+    c = command("antigravity", "read-only", cwd=repo)
+    events = base.events((FIXTURES / "antigravity-first.jsonl").read_text(encoding="utf-8"))
+    loaded, alarms = antigravity.setup(events, c, repo, ())
+    assert loaded is not None and alarms == []
+
+
+def test_antigravity_keeps_session_id_when_cut_off_before_result():
+    lines = (FIXTURES / "antigravity-first.jsonl").read_text(encoding="utf-8").splitlines()
+    cut = antigravity.parse(base.events("\n".join(line for line in lines if '"event": "result"' not in line)))
+    assert not cut.ok and cut.session_id == "955929b0-0021-415c-a9b8-21886b16a87b"
+
+
+def test_claude_and_codex_omit_effort_when_empty(repo):
+    assert "--effort" not in command("claude", "read-only", cwd=repo, effort="").argv
+    assert not any("model_reasoning_effort" in a for a in command("codex", "read-only", cwd=repo, effort="").argv)
+
+
+def test_json_status_400_still_checks_quota_and_model_words():
+    assert base.classify(None, '{"status": 400, "message": "Your credit balance is too low"}') == "quota"
+    assert base.classify(None, '{"status": 400, "message": "model_not_found"}') == "model"
+    assert base.classify(None, '{"status": 400, "message": "bad input"}') == "refused"
+
+
+def test_opencode_fails_on_empty_error_and_handles_null_tokens():
+    events = [
+        {"type": "text", "sessionID": "s", "part": {"type": "text", "text": "partial", "messageID": "m"}},
+        {"type": "step_finish", "part": {"tokens": {"input": None, "output": 1, "cache": {"read": None}}}},
+        {"type": "error", "error": {}},
+    ]
+    r = opencode.parse(events)
+    assert not r.ok and r.error == "other" and r.startup_tokens == 0

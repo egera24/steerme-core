@@ -76,6 +76,10 @@ def problem(folder: Path, change_id: str, stage: str) -> str | None:
     where = f".steer/{change_id}"
     names = [f"{where}/{subject.file}", f"{where}/{subject.record}"]
     if not (folder / names[0]).is_file():
+        dirty = git(folder, "status", "--porcelain", "--untracked-files=all", "--", *names).strip()
+        if (folder / names[1]).is_file() or dirty:
+            return (f"{subject.file} is missing (or was deleted by hand). {_cap(subject.what)} "
+                    f"changes only through steer reject with a note")
         return None
     if git(folder, "status", "--porcelain", "--untracked-files=all", "--", *names).strip():
         return (f"{subject.file} (or its approval) was changed by hand and not saved. {_cap(subject.what)} "
