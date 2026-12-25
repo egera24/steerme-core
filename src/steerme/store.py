@@ -333,7 +333,8 @@ def save_session(db: sqlite3.Connection, session_id: str, change_id: str, *, per
         db.execute(
             "INSERT INTO sessions (session_id, change_id, persona, tool, role, folder, totals, created_at, "
             "last_used, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open') "
-            "ON CONFLICT (session_id) DO UPDATE SET totals = excluded.totals, last_used = excluded.last_used",
+            "ON CONFLICT (session_id) DO UPDATE SET totals = COALESCE(excluded.totals, sessions.totals), "
+            "last_used = excluded.last_used",
             (session_id, get_change(db, change_id)["id"], persona, tool, role, str(folder), counted, at, at))
 
 

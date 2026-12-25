@@ -467,3 +467,13 @@ def test_the_idea_may_change_only_once_by_itself(world, monkeypatch):
     world.run()
     note = store.open_intervention(world.db, world.id)["note"]
     assert world.state()[1] == "parked" and "changed" in note
+
+
+def test_unhashable_gap_ref_returns_validation_error_instead_of_crashing():
+    from steerme import charter_check
+
+    errors = charter_check.settled(
+        [{"id": "G-1", "how": "asked", "ref": ["Q-1", "Q-2"], "note": "both"}],
+        ["G-1"], {"Q-1"}, set(),
+    )
+    assert any("G-1" in e for e in errors)

@@ -401,3 +401,10 @@ def test_steer_judge_shows_and_sets(world, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "size L (you set it)" in out and f"steer run {world.id}" in out
     assert world.doc()["owner"] == {"size": "L", "notes": ["Mind the floats."]}
+
+
+def test_unhashable_note_path_returns_validation_error_instead_of_crashing(world):
+    bad = good()
+    bad["notes"] = [{"path": ["a.md"], "why": "relevant"}]
+    errors = prompt_factory.check(bad, world.folder, frozenset({"a.md"}))
+    assert any("notes[0].path" in e for e in errors)

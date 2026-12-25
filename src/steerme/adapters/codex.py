@@ -20,7 +20,8 @@ def command(persona, access: str, prompt: str, session: str | None, cwd: Path,
         # Pushing needs the network, and Codex has no per-call way to forbid `gh pr merge` or a force push.
         raise ValueError("Codex cannot block merging for one call, so it is not used for the 'git' role")
     sandbox = "read-only" if access == "read-only" else "workspace-write"  # the latter has no network
-    settings = [f'sandbox_mode="{sandbox}"', f'model_reasoning_effort="{persona.effort}"',
+    settings = [f'sandbox_mode="{sandbox}"',
+                *([f'model_reasoning_effort="{persona.effort}"'] if persona.effort else []),
                 'approvals_reviewer="user"',  # nobody is there to approve, so a request for approval is refused
                 'web_search="live"']
     argv = ["codex", "exec", *(["resume"] if session else []), "--json", "-m", persona.model]

@@ -469,3 +469,22 @@ def test_a_rejection_without_a_note_is_refused_by_the_command(at_the_charter, mo
         cli.main(["reject", "LAB-1"])
     with pytest.raises(SystemExit, match="needs a note"):
         cli.main(["reject", "LAB-1", " "])
+
+
+def test_restarting_to_prompt_factory_clears_a_stale_charter_rejection_note(world, monkeypatch):
+    first_draft(world, monkeypatch)
+    approval.reject(world.db, world.id, world.folder, "fix CSV header")
+    prompt_factory.set_owner(world.db, world.id, world.folder, {}, note="Make this a web dashboard instead.")
+    seen = fake_agent(monkeypatch, reply(good()), charter_reply(STRICTER))
+    world.run()
+    assert len(seen) == 2 and "Edit it; do not rewrite it" not in seen[1]["prompt"]
+    assert "fix CSV header" not in seen[1]["prompt"]
+
+
+def test_missing_charter_file_after_approval_is_flagged_instead_of_crashing_reject(world, monkeypatch):
+    first_draft(world, monkeypatch)
+    approval.approve(world.db, world.id, world.folder)
+    (world.folder / ".steer" / world.id / "charter.md").unlink()
+    assert "missing" in freeze.problem(world.folder, world.id, "charter")
+    with pytest.raises(ValueError, match="missing"):
+        approval.reject(world.db, world.id, world.folder, "change it")

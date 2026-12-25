@@ -246,3 +246,11 @@ def test_a_call_may_be_marked_incomplete(db):
     call = store.record_call(db, change, stage="charter", run_id="r", started_at="then", seconds=1.0, outcome="timeout",
                              incomplete=1)
     assert db.execute("SELECT incomplete FROM calls WHERE id = ?", (call,)).fetchone()[0] == 1
+
+
+def test_save_session_keeps_earlier_totals_when_a_resume_reports_none(db, tmp_path):
+    change = store.add_change(db, "LAB", "x")
+    store.save_session(db, "s1", change, persona="p", tool="codex", role="read-only", folder=tmp_path,
+                       totals={"input_tokens": 100})
+    store.save_session(db, "s1", change, persona="p", tool="codex", role="read-only", folder=tmp_path, totals=None)
+    assert store.last_session(db, change)["totals"] == '{"input_tokens": 100}'

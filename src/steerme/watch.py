@@ -44,6 +44,9 @@ def snapshot(folder: Path) -> tuple:
     return (*state, {path: _fingerprint(path) for path in watched if os.path.lexists(path)})
 
 
-def remote_head(folder: Path, branch: str) -> str:
-    """Where `branch` stands on the remote right now; empty when there is no remote to ask."""
-    return git(folder, "ls-remote", "origin", f"refs/heads/{branch}", check=False).strip()
+def remote_head(folder: Path, branch: str) -> str | None:
+    """Where `branch` stands on the remote right now; None when the remote cannot be reached."""
+    try:
+        return git(folder, "ls-remote", "origin", f"refs/heads/{branch}").strip()
+    except RuntimeError:
+        return None

@@ -58,8 +58,27 @@ def delete(name: str) -> None:
         raise ctypes.WinError(ctypes.get_last_error())
 
 
+def _wait_lock(fd: int) -> None:
+    if os.name == "nt":
+        import msvcrt
+
+        msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_EX)
+
+
 def get_or_make(name: str) -> bytes:
-    if (key := read(name)) is None:
-        write(name, os.urandom(32))
-        key = read(name)  # what is kept, also when two windows made one at the same moment
+    if (key := read(name)) is not None:
+        return key
+    from steerme import store
+
+    path = store.home() / "locks" / f"key-{name}.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a") as handle:
+        _wait_lock(handle.fileno())
+        if (key := read(name)) is None:
+            key = os.urandom(32)
+            write(name, key)
     return key

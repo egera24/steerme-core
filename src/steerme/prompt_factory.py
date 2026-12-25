@@ -127,7 +127,7 @@ def check(answer: object, root: Path, hits: set[str] | frozenset[str]) -> list[s
         _text(item["why"], f"{where}.why", errors)
         _choice(item["certainty"], CERTAINTIES, f"{where}.certainty", errors)
     for where, item in _each(answer.get("notes", []), ("path", "why"), "notes", errors):
-        if item["path"] not in hits:
+        if not isinstance(item["path"], str) or item["path"] not in hits:
             errors.append(f"{where}.path: '{item['path']}' is not one of the notes the search found")
         _text(item["why"], f"{where}.why", errors)
     if "optional_steps" in answer and _object(answer["optional_steps"], STEPS, "optional_steps", errors):

@@ -13,6 +13,7 @@ import hashlib
 import os
 import re
 import shlex
+import shutil
 import sqlite3
 import subprocess
 from pathlib import Path
@@ -58,11 +59,14 @@ def parse(text: str) -> tuple[str, list[tuple[str, str]]]:
     for line in _HINT.sub("", text).replace("\r\n", "\n").split("\n"):
         if not title and line.startswith("# "):
             title = line[2:].strip().removesuffix("*").strip()
-        elif line.strip() == "---":
-            current = None
         elif line.startswith("## "):
             name = line[3:].strip().removesuffix("*").strip()
             inline = re.fullmatch(r"(Priority)\s*:\s*(.*)", name, re.IGNORECASE)
+            if inline and current is not None:  # drop the footer's divider line before `## Priority:`
+                while current[1] and not current[1][-1].strip():
+                    current[1].pop()
+                if current[1] and current[1][-1].strip() == "---":
+                    current[1].pop()
             name, first = (inline[1], [inline[2]]) if inline else (name, [])
             current = (name, first)
             sections.append(current)
@@ -167,10 +171,14 @@ def create(db: sqlite3.Connection, project: sqlite3.Row, title: str, kind: str) 
 
 def open_editor(path: Path) -> None:
     """Open the form in the owner's editor ($VISUAL, $EDITOR, or Notepad) and wait until it is closed."""
-    parts = shlex.split(os.environ.get("VISUAL") or os.environ.get("EDITOR") or "notepad", posix=os.name != "nt")
+    chosen = (os.environ.get("VISUAL") or "").strip() or (os.environ.get("EDITOR") or "").strip() or "notepad"
+    parts = shlex.split(chosen, posix=os.name != "nt")
     command = [p[1:-1] if len(p) > 1 and p[0] == p[-1] and p[0] in "\"'" else p for p in parts]  # Windows keeps quotes
+    if not command:
+        command = ["notepad"]
+    exe = shutil.which(command[0]) or command[0]
     try:
-        subprocess.run([*command, str(path)], check=False)
+        subprocess.run([exe, *command[1:], str(path)], check=False)
     except OSError as exc:
         raise ValueError(f"could not start the editor '{command[0]}' ({exc.strerror}); the form is at {path}") from exc
 

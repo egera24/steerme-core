@@ -176,7 +176,8 @@ def ask(db: sqlite3.Connection, change_id: str, stage: str, need: str, team: Tea
         log.warn(f"call refused: {persona.name}, {exc}", change=change_id)
         raise
     changed = read_only and watch.snapshot(folder) != before
-    moved = watch.remote_head(folder, project.base) != main
+    after_main = watch.remote_head(folder, project.base)
+    moved = main is not None and after_main is not None and after_main != main
     run_id, heard = uuid.uuid4().hex, []
     for number, attempt in enumerate(done.attempts):
         result, who = attempt.result, attempt.persona
@@ -419,11 +420,13 @@ def _pass(db: sqlite3.Connection, change_id: str, stage: str, why: str) -> None:
 
 
 def _note(db: sqlite3.Connection, change_id: str, stage: str) -> str | None:
-    """The owner's note of the last rejection, until the stage is done again."""
+    """The owner's note of the last rejection, until this or an earlier stage is done again."""
+    upto = store.STAGES[:store.STAGES.index(stage) + 1]
+    marks = ",".join("?" * len(upto))
     row = db.execute(
         "SELECT reason FROM events WHERE change_id = ? AND stage = ? AND reason LIKE 'rejected: %' AND id > "
-        "COALESCE((SELECT MAX(id) FROM events WHERE change_id = ? AND stage = ? AND reason = 'done'), 0) "
-        "ORDER BY id DESC LIMIT 1", (change_id, stage, change_id, stage)).fetchone()
+        f"COALESCE((SELECT MAX(id) FROM events WHERE change_id = ? AND stage IN ({marks}) AND reason = 'done'), 0) "
+        "ORDER BY id DESC LIMIT 1", (change_id, stage, change_id, *upto)).fetchone()
     return row[0].removeprefix("rejected: ") if row else None
 
 

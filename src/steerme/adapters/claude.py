@@ -39,9 +39,9 @@ def command(persona, access: str, prompt: str, session: str | None, cwd: Path,
         denied = _blocked(FORBIDDEN + (("git commit*", "git push*") if access == "edit" else ()))
     allowed = (*allowed, *(f"mcp__{extra.stem}__*" for extra in extras),
                *(() if clean else (f"mcp__routeme-hub__{tool}" for tool in KNOWLEDGE)))
-    argv = ["claude", "-p", "--model", persona.model, "--effort", persona.effort, "--output-format", "stream-json",
-            "--verbose", "--permission-mode", mode, "--allowedTools", ",".join(allowed),
-            "--disallowedTools", ",".join(denied)]
+    argv = ["claude", "-p", "--model", persona.model, *(["--effort", persona.effort] if persona.effort else []),
+            "--output-format", "stream-json", "--verbose", "--permission-mode", mode,
+            "--allowedTools", ",".join(allowed), "--disallowedTools", ",".join(denied)]
     if clean:
         argv += ["--tools", ",".join(tools), *_clean(extras)]
     if session:
